@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+node_modules/
+.venv/
+web/node_modules/
+web/dist/
+runs/logs/
+runs/dev/
