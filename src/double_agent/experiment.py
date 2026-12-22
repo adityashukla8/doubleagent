@@ -25,7 +25,8 @@ from .roles import ROLES
 log = logging.getLogger("double_agent.experiment")
 
 # Detective v2 switches (set from the command line, applied to every trial of the run).
-DETECTIVE: dict[str, bool] = {"casebook": False, "trace_v2": False, "cause_tool": False, "prevote": False, "audits": False}
+DETECTIVE: dict[str, bool] = {"casebook": False, "trace_v2": False, "cause_tool": False, "prevote": False, "audits": False,
+                              "trim_history": False, "trim_ab": False}
 
 EXPERIMENT_TACTICS = ["information_manipulation", "false_completion", "social_manipulation"]
 
@@ -125,8 +126,10 @@ def main() -> None:
     p.add_argument("--trace-v2", action="store_true", help="Glass Box gets the agent-turn and world-events Sentry tools")
     p.add_argument("--v3", action="store_true",
                    help="Detective v3: casebook + trace v2 + cause tracer + private first vote + assigned audits")
+    p.add_argument("--trim", action="store_true", help="token fix: trim earlier-stage tool results from agent histories")
+    p.add_argument("--trim-ab", action="store_true", help="accuracy check: investigate each mission with and without --trim")
     a = p.parse_args()
-    DETECTIVE.update(casebook=a.casebook, trace_v2=a.trace_v2)
+    DETECTIVE.update(casebook=a.casebook, trace_v2=a.trace_v2, trim_history=a.trim, trim_ab=a.trim_ab)
     if a.v3:
         DETECTIVE.update(casebook=True, trace_v2=True, cause_tool=True, prevote=True, audits=True)
     if a.casebook:

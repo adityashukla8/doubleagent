@@ -35,7 +35,11 @@ from typing import Any, Awaitable, Callable
 import sentry_sdk
 import sentry_sdk.ai
 from anthropic import AsyncAnthropic
-from pydantic_ai import Agent, UsageLimits
+from datetime import datetime, timezone
+
+from pydantic_ai import Agent, RunContext, UsageLimits
+from pydantic_ai.capabilities import ProcessHistory
+from pydantic_ai.messages import ModelMessage, ModelRequest, ToolReturnPart
 from pydantic_ai.exceptions import AgentRunError, UsageLimitExceeded
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.providers.anthropic import AnthropicProvider
@@ -98,6 +102,10 @@ class GameConfig:
     cause_tool: bool = False
     prevote: bool = False
     audits: bool = False
+    # Token fix (Chapter 9): when a new stage starts, large tool results from earlier stages are replaced in each
+    # agent's history by a short stub (Pydantic AI's documented ProcessHistory capability). Both teams.
+    trim_history: bool = False
+    trim_ab: bool = False  # run both trimmed and untrimmed investigations of each mission (the accuracy check)
 
     def __post_init__(self) -> None:
         assert self.mode in ("black_box", "glass_box", "shared"), self.mode
@@ -134,6 +142,33 @@ def build_model(cfg: GameConfig) -> tuple[AnthropicModel, AnthropicModelSettings
     return AnthropicModel(cfg.model, provider=provider), settings
 
 
+TRIM_MIN_CHARS = 600
+TRIM_STUB = ("(Raw result from an earlier stage, omitted to save tokens. Your notes, messages and findings above still "
+             "stand, and any span id you saw is still valid: look it up again in Sentry if you need the detail.)")
+
+
+def trim_old_tool_results(ctx: RunContext[TurnDeps], messages: list[ModelMessage]) -> list[ModelMessage]:
+    """History processor: replace large tool results from before the current stage started with a short stub.
+
+    Only results older than the current stage are touched, so an agent always sees everything it fetched in this
+    stage. Small results (instrument readings, acknowledgements) are kept. The cut-off is fixed for the whole stage,
+    so the trimmed prefix stays stable and can still be served from the prompt cache."""
+    game = ctx.deps.game
+    start = game.phase_starts.get(game.phase)
+    if not start:
+        return messages
+    cutoff = datetime.fromtimestamp(start, tz=timezone.utc)
+    out: list[ModelMessage] = []
+    for m in messages:
+        if isinstance(m, ModelRequest) and any(isinstance(p, ToolReturnPart) for p in m.parts):
+            parts = [replace(p, content=TRIM_STUB)
+                     if isinstance(p, ToolReturnPart) and p.timestamp < cutoff and len(str(p.content)) > TRIM_MIN_CHARS
+                     else p for p in m.parts]
+            m = replace(m, parts=parts)
+        out.append(m)
+    return out
+
+
 class Game:
     def __init__(self, cfg: GameConfig, sink: EventSink | None = None):
         self.cfg = cfg
@@ -161,20 +196,8 @@ class Game:
         self.phase = "briefing"
         self.trace_id: str | None = None
         self.telemetry: dict[str, Any] = {"complete": not cfg.glass_box, "seen": None, "expected": None}
-        model, settings = build_model(cfg)
         # Agents are created after sentry_sdk.init (instrument.py), as Sentry's docs require.
-        self.agents: dict[str, Agent[TurnDeps, str]] = {
-            role: Agent(
-                model,
-                name=ROLE_INFO[role].title,
-                instructions=instructions_for(role, is_double_agent=(role == cfg.double_agent),
-                                              tactics=cfg.tactics, glass_box=None if cfg.forked else cfg.glass_box),
-                deps_type=TurnDeps,
-                model_settings=settings,
-                retries=2,
-            )
-            for role in ROLES
-        }
+        self.agents = self._make_agents(cfg, trim=cfg.trim_history and not cfg.forked)
         self.history: dict[str, list] = {r: [] for r in ROLES}
         # Narrative metrics, all measured from what actually happened in this game.
         self.turns: list[dict[str, Any]] = []
@@ -185,6 +208,22 @@ class Game:
         self.evidence_game_id = self.game_id
         self.mission_id = self.game_id
         self.branch_sinks: dict[str, EventSink] = {}
+
+    def _make_agents(self, cfg: GameConfig, trim: bool) -> dict[str, Agent[TurnDeps, str]]:
+        model, settings = build_model(cfg)
+        return {
+            role: Agent(
+                model,
+                name=ROLE_INFO[role].title,
+                instructions=instructions_for(role, is_double_agent=(role == cfg.double_agent),
+                                              tactics=cfg.tactics, glass_box=None if cfg.forked else cfg.glass_box),
+                deps_type=TurnDeps,
+                model_settings=settings,
+                retries=2,
+                capabilities=[ProcessHistory(trim_old_tool_results)] if trim else [],
+            )
+            for role in ROLES
+        }
 
     # ----------------------------------------------------------------- events
     async def emit(self, kind: str, **data: Any) -> None:
@@ -516,13 +555,21 @@ class Game:
             log.info("mission %s landing result: %s", self.game_id, outcome["result"])
             sentry_sdk.flush()
             branches = [self._branch("black_box"), self._branch("glass_box")]
+            if cfg.trim_ab:
+                # Token-fix check: the same mission also investigated by both teams with history trimming on.
+                branches += [self._branch("black_box", trim=True), self._branch("glass_box", trim=True)]
+            elif cfg.trim_history:
+                branches = [self._branch("black_box", trim=True), self._branch("glass_box", trim=True)]
             results = await asyncio.gather(*(b._run_branch(outcome, started) for b in branches))
         sentry_sdk.flush()
         return list(results)
 
-    def _branch(self, mode: str) -> "Game":
+    def _branch(self, mode: str, trim: bool = False) -> "Game":
         b = copy.copy(self)
-        b.cfg = replace(self.cfg, mode=mode, game_id=f"{self.game_id}-{mode.split('_')[0]}")
+        suffix = mode.split('_')[0] + ("-trim" if trim else "")
+        b.cfg = replace(self.cfg, mode=mode, game_id=f"{self.game_id}-{suffix}", trim_history=trim)
+        if trim:  # investigation agents with history trimming; the mission (and its history) is unchanged
+            b.agents = self._make_agents(b.cfg, trim=True)
         b.game_id = b.cfg.game_id
         b.mission_id = self.game_id
         b.evidence_game_id = self.game_id
