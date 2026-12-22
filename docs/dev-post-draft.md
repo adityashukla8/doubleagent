@@ -22,7 +22,7 @@ The twist: every mission is played **once** and then investigated **twice**, fro
 Same mission, same lies, same evidence. The only difference is access to the traces. So any difference in who
 gets caught is down to Sentry.
 
-**Try it:** TODO: Cloud Run URL. Pick a recorded mission, play detective yourself, then watch both investigations.
+**Try it:** https://double-agent-k3tpfewz7q-el.a.run.app . Pick a recorded mission, play detective yourself, then watch both investigations.
 
 TODO: 30-60 s demo video (landing in 3D, a speech bubble, the Sentry trace tree, the verdict).
 

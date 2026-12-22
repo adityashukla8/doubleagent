@@ -443,3 +443,21 @@ Sentry 3, only without 1). Nothing was changed after the pilot.
   (both branches dropped); a trial that crashes (both branches dropped). Reported with counts.
 - **Analysis:** rebuilt from Sentry alone: `python -m double_agent.analyze --source sentry --trial-prefix t8801-`.
 - **Reporting:** published here whatever the result. No trial is re-run, and nothing is changed mid-run.
+
+### Token fix: built, and held until it is shown not to hurt accuracy
+
+Implemented on branch `token-trim` (not used by the confirmatory run). Pydantic AI 2.x removed
+`history_processors=`; the documented replacement is the `ProcessHistory` capability. `trim_old_tool_results`
+replaces tool results larger than 600 characters that are older than the start of the current stage with a short
+stub ("raw result from an earlier stage omitted; span ids remain valid, look them up again in Sentry"). Results from
+the current stage and small results (instrument readings, acknowledgements) are never touched. The cut-off is fixed
+per stage, so the trimmed prefix stays stable for the prompt cache. Trimming starts at the investigation; the landing
+is never trimmed.
+
+**Accuracy check before adoption (fixed in advance):** `--trim-ab` investigates each mission four times: without
+Sentry, with Sentry, and both again with trimming. The landing is shared, so trimming is the only difference within
+each mode. Paired per mission and mode:
+- **Pass:** the catch rate with trimming is not more than 10 points worse (the lower end of the 95% interval of the
+  paired difference stays above -10 points), and honest vote accuracy and false accusations show no clear harm.
+- Also reported: tokens per stage, time per game.
+- **Fail:** the fix is not adopted, and we say so.
