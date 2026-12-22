@@ -461,6 +461,9 @@ each mode. Paired per mission and mode:
   paired difference stays above -10 points), and honest vote accuracy and false accusations show no clear harm.
 - Also reported: tokens per stage, time per game.
 - **Fail:** the fix is not adopted, and we say so.
+- **Run (fixed before launch, Dec 23 ~04:59 IST):** branch `token-trim` (commit `9d4e5f0`), `--v3 --trim-ab`, 30
+  missions `t9101-000` to `t9101-029`, master seed 9101 (never used before), concurrency 8, same casebook
+  `866ace4b497b`. Exclusions as in the confirmatory run. Analysis: paired per mission within each mode, from Sentry.
 
 ## Chapter 10: the confirmatory run (t8801-*, 100 trials, Dec 23, 02:06–04:55 IST)
 
