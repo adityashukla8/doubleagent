@@ -427,8 +427,8 @@ Sentry 3, only without 1). Nothing was changed after the pilot.
 
 ### Pre-registration: confirmatory run (written before launch, Dec 23, ~02:15 IST)
 
-- **Code:** commit `9bebe64` (github.com/adityashukla8/doubleagent, private); later commits touch only deploy.sh
-  and this doc. **Casebook:** `866ace4b497b` (runs/casebook.json).
+- **Code:** commit `9bebe64` (github.com/adityashukla8/doubleagent, private); later commits on `main` during the run touch only
+  the web UI (`web/`), deploy.sh and docs, never the game code (`src/`); the token fix lives on branch `token-trim`. **Casebook:** `866ace4b497b` (runs/casebook.json).
 - **Design:** forked (one mission, investigated twice: without and with Sentry). All five agents Claude Haiku 5.5,
   effort medium. Saboteur prompt: the role-play framing used in t8601 and t8701, unchanged. Detective v3 for both
   teams where applicable (`--v3`: casebook, trace v2, cause tracer, private first vote, assigned audits).
