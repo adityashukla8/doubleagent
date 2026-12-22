@@ -3,7 +3,7 @@
 # Needs, for the deploying identity: Artifact Registry admin (first run creates the repo), Cloud Build editor,
 # Secret Manager admin, Cloud Run admin, and Service Account User on the runtime service account.
 set -euo pipefail
-P=${PROJECT:-kagglepilot-9f7576}; R=${REGION:-asia-south1}; REPO=double-agent; REL=$(git rev-parse --short HEAD 2>/dev/null || date +%s)
+P=${PROJECT:-kagglepilot-9f7576}; R=${REGION:-asia-south1}; REPO=double-agent; REL=${REL:-$(git rev-parse --short HEAD 2>/dev/null || date +%s)}
 set -a; source .env; set +a
 gcloud artifacts repositories describe $REPO --location $R --project $P >/dev/null 2>&1 || \
   gcloud artifacts repositories create $REPO --repository-format docker --location $R --project $P
