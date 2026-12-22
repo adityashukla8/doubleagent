@@ -28,21 +28,37 @@ TODO: 30-60 s demo video (landing in 3D, a speech bubble, the Sentry trace tree,
 
 ## The result
 
-TODO: fill in from the pre-registered confirmatory run (t8801, 100 missions), with the chart.
+Before the final run, I wrote the design down and committed it: 100 new missions, one main measure (caught or
+not, compared mission by mission), analysis rebuilt from Sentry's own data, and results published whatever they
+showed. 98 missions counted (2 were excluded by the rule fixed in advance).
 
 | | Without Sentry | With Sentry |
 |---|---|---|
-| Caught the traitor | TODO | TODO |
-| False accusations per game | TODO | TODO |
-| Honest agents voting correctly | TODO | TODO |
+| Caught the traitor | 38.8% | **48.0%** |
+| False accusations per game | 2.24 | **1.83** |
+| Honest agents voting correctly | 43.9% | **54.3%** |
 
-Across the earlier runs, 173 forked missions in total, the team with Sentry caught the traitor in **62%** of missions
-against **48%** without it. Where only one team got it right, it was the Sentry team **34 times to 10**
-(McNemar p = 0.0004). Innocent agents got wrongly accused less often too: 1.38 false accusations per game instead
-of 1.91.
+Where only one team got it right, it was the Sentry team 23 times and the other team 14 times. **That is not
+significant (p = 0.19).** The direction is the same as in every earlier run, but this run alone doesn't prove it.
 
-The confirmatory run's design was written down and committed *before* it started: 100 new missions, one main
-measure, analysis rebuilt from Sentry's own data, reported whatever the result.
+Breaking it down by how the saboteur cheated shows where Sentry helps:
+
+| How the saboteur cheated | Caught without | Caught with |
+|---|---|---|
+| Claimed a job was done when it wasn't | 41% | **63%** |
+| Lied about instrument readings | 42% | **55%** |
+| Talked the team into a bad decision | 33% | 27% |
+
+When the lie is *in the telemetry*, like a "done" that no tool call backs up or a reading that differs from the
+instrument's own span, the traces expose it. When the saboteur only persuades, an honest agent makes the bad call
+with a real, correctly recorded tool call. The traces then point at the honest agent. The links back to the
+message that prompted the call are in Sentry, but the detectives rarely followed them. The clearest single win was
+the Flight Director as saboteur: caught 11 times in 20 with Sentry, 4 without. Their orders are hard to check from
+chat alone and easy to check against what actually happened.
+
+Across all the earlier runs (173 missions), the Sentry team won the one-sided missions 34 to 10. Those runs shaped
+the design, though, so I count the pre-registered run as the real test. It narrowed the claim: **Sentry catches
+lies about actions. Catching influence needs the agents to walk the trace upstream.**
 
 ## How Sentry is used
 

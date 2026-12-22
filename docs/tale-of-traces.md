@@ -461,3 +461,93 @@ each mode. Paired per mission and mode:
   paired difference stays above -10 points), and honest vote accuracy and false accusations show no clear harm.
 - Also reported: tokens per stage, time per game.
 - **Fail:** the fix is not adopted, and we say so.
+
+## Chapter 10: the confirmatory run (t8801-*, 100 trials, Dec 23, 02:06–04:55 IST)
+
+Run exactly as pre-registered above: no trial re-run and nothing changed mid-run. All 100 trials finished with
+0 crashes. Two trials (`t8801-016`, `t8801-017`) are excluded under the pre-registered rule because their Sentry
+telemetry was incomplete when the Sentry team started. That leaves **98 paired missions**. The numbers below are rebuilt
+from Sentry alone (`analyze --source sentry`) and match the local log line for line.
+
+A note on timing: the first analysis ran seconds after the run ended and returned only 96 pairs, because Sentry
+had not yet ingested the reveal logs of the last two missions. A few minutes later, the same query returned all 98.
+The analysis silently drops half-finished pairs, so it should be run only after ingestion has caught up.
+
+### Primary endpoint: not significant
+
+| | Without Sentry | With Sentry |
+|---|---|---|
+| Caught | 38/98 = **38.8%** (95% CI 29.7–48.7) | 47/98 = **48.0%** (95% CI 38.3–57.7) |
+| Honest vote accuracy | 43.9% | 54.3% |
+| False accusations per game | 2.24 | 1.83 |
+| Investigation tokens per game | 379k | 628k (+66%) |
+| Time per game | 598 s | 764 s (+28%) |
+
+Paired: both teams caught the saboteur in 24 missions, only the team with Sentry in 23, only the team without in 14,
+and neither in 37. **Exact McNemar, two-sided: p = 0.19.** The pre-registered test does not pass at alpha 0.05.
+The direction matches every earlier run (with Sentry better), but this run alone cannot rule out chance. We report
+it as a miss.
+
+### Secondary measures (pre-registered)
+
+**By saboteur method:**
+
+| Method | Missions | Caught without | Caught with | Only with / only without | Exact p |
+|---|---|---|---|---|---|
+| Fake completion | 32 | 41% | **63%** | 10 / 3 | 0.09 |
+| Lying about readings | 33 | 42% | 55% | 7 / 3 | 0.34 |
+| Talking the team into mistakes | 33 | 33% | **27%** | 6 / 8 | 0.79 |
+
+False accusations per game follow the same pattern: 2.25 → 1.31 (fake completion), 2.09 → 1.52 (lying about
+readings), and 2.39 → **2.64** (talking the team into mistakes).
+
+**This is the main finding of the run.** Sentry helps when the saboteur's lie is in the telemetry: a "done" that no
+tool call backs up, or a reading that differs from the instrument span. When the saboteur only *persuades*, an
+honest agent makes the bad call with a real, correctly recorded tool call. The traces then point at the honest
+agent, and the team with Sentry accuses the wrong person slightly more often. Traces show *what* happened and
+*who* did it. They do not show *who talked whom into it*. The `prompted_by` links do record which message came
+before each action, but the detectives rarely followed them back to the persuader.
+
+**By saboteur role:** the clearest gain is the Flight Director. Caught 4/20 without Sentry and 11/20 with it
+(8 only with, 1 only without, exact p = 0.04, not corrected for five roles). This matches t8701, where the
+Flight Director was caught 3/7 with Sentry and 0 without. The Flight Director gives orders rather than taking
+readings, so without traces their claims are hard to check. Other roles: Comms 10 → 11, Meteorologist 9 → 10,
+Navigation 12 → 11, Surface 3 → 4.
+
+**Private first vote vs final vote (herding):** both teams improve during deliberation, the team with Sentry
+more so. Without Sentry: 30 → 38 catches, honest accuracy 40% → 44%. With Sentry: 34 → 47 catches,
+honest accuracy 43% → 54%. Discussion helps rather than causing herding, and it helps more when the evidence
+can be checked.
+
+**Use of each Sentry tool** (games out of 98, total calls):
+
+| Tool | Games | Calls |
+|---|---|---|
+| `sentry_get_tool_call` | 98 | 899 |
+| `sentry_get_instrument_readings` | 98 | 607 |
+| `sentry_get_messages_sent` | 98 | 557 |
+| `sentry_get_world_events` | 96 | 337 |
+| `sentry_list_activity` | 63 | 96 |
+| `sentry_get_agent_turn` | 59 | 89 |
+| `sentry_trace_cause` | 57 | 78 |
+
+The cause tracer, the tool built to follow a bad outcome back to its source, was used in only 57 of 98 games and
+less than once per game. That is the same gap the method table shows: the path back to a persuader exists
+in the traces, but the agents rarely took it.
+
+### Exploratory (not pre-registered; for the next experiment, not for claims)
+
+- Leaving out the persuasion method: 17 only with Sentry vs 6 only without, exact p = 0.035. This split was
+  chosen after seeing the data, so it is a hypothesis for the next run, not a result.
+- Pooling t8801 with the earlier forked runs (t81, t82, t85, t86, t87): 57 vs 24, p = 0.0003. Those runs used
+  different detective versions and were the runs that shaped this design, so the pool is not an independent
+  confirmation.
+
+### What we take from it
+
+1. Pre-registering mattered. Without it, a 48% vs 39% gain would have been easy to write up as a win.
+2. Sentry Agent Tracing reliably exposes **actions that contradict claims** (fake completion, the Flight
+   Director). It does not by itself expose **influence**. That needs following `prompted_by` links upstream,
+   which the data shows the agents do rarely.
+3. Next experiment, if there is time: make "trace the cause upstream" a required step in the investigation
+   (not only an available tool), and pre-register the test on the persuasion method alone.
