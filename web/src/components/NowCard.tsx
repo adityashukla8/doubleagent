@@ -2,7 +2,8 @@
 // and the agent's activity (readings, Sentry searches, conclusion) for the right-hand panel. What agents say lives
 // in the Team chat and in the speech bubbles, not here.
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Pause, Play, Search, ShieldCheck, Volume2, VolumeX, Vote as VoteIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { speak, stopSpeaking, useVoiceOn, voiceSupported } from '../voice'
 import { PHASE_EXPLAIN, PHASE_PLAIN, ROLE } from '../copy'
 import type { Beat } from '../timeline'
 import type { RoleKey } from '../types'
@@ -37,23 +38,7 @@ const CHAPTER_COPY = {
   verdict: () => ({ n: 4, title: 'The verdict', text: '' }),
 }
 
-// ---------------------------------------------------------------- narration (browser speech synthesis)
-const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
-function pickVoice(): SpeechSynthesisVoice | undefined {
-  const vs = synth?.getVoices().filter(v => v.lang.startsWith('en')) ?? []
-  const rank = (v: SpeechSynthesisVoice) => (/natural|neural/i.test(v.name) ? 3 : 0) + (/google|samantha|aria|jenny|daniel|serena/i.test(v.name) ? 2 : 0) + (v.lang === 'en-US' || v.lang === 'en-GB' ? 1 : 0)
-  return vs.sort((a, b) => rank(b) - rank(a))[0]
-}
-function speak(text: string) {
-  if (!synth) return
-  synth.cancel()
-  const u = new SpeechSynthesisUtterance(text)
-  const v = pickVoice()
-  if (v) u.voice = v
-  u.rate = 1; u.pitch = 1
-  synth.speak(u)
-}
-
+// ---------------------------------------------------------------- narration (shared voice setting, see voice.ts)
 function captionText(beat: Beat, traitor?: RoleKey): string {
   if (beat.type === 'chapter') { const c = CHAPTER_COPY[beat.chapter](traitor); return c.text ? `Chapter ${c.n}: ${c.title}. ${c.text}` : '' }
   if (beat.type === 'phase') return `${PHASE_PLAIN[beat.phase] ?? beat.phase}. ${PHASE_EXPLAIN[beat.phase] ?? ''}`
@@ -65,29 +50,30 @@ function captionText(beat: Beat, traitor?: RoleKey): string {
   return ''
 }
 
-function VoiceToggle({ text }: { text: string }) {
-  const [on, setOn] = useState(() => localStorage.getItem('da_voice') === '1')
-  useEffect(() => { if (on && text) speak(text) }, [on, text])
-  useEffect(() => () => synth?.cancel(), [])
-  if (!synth) return null
-  const toggle = () => {
-    const next = !on
-    localStorage.setItem('da_voice', next ? '1' : '0')
-    if (!next) synth.cancel()
-    setOn(next)
-  }
+/** Speaker button: one setting for narration and agents. Reads `text` aloud when on, then calls onDone. */
+export function VoiceToggle({ text, onDone, className = 'voice-btn' }: { text?: string; onDone?: () => void; className?: string }) {
+  const [on, setOn] = useVoiceOn()
+  useEffect(() => {
+    if (!on || !text) return
+    let live = true
+    speak(text, 'narrator').then(() => { if (live) onDone?.() })
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, text])
+  useEffect(() => () => stopSpeaking(), [])
+  if (!voiceSupported) return null
   return (
-    <button className={`voice-btn ${on ? 'on' : ''}`} onClick={toggle} aria-pressed={on}
-      title={on ? 'Narration on: click to mute' : 'Read the story aloud'} aria-label={on ? 'Mute narration' : 'Read aloud'}>
+    <button className={`${className} ${on ? 'on' : ''}`} onClick={() => setOn(!on)} aria-pressed={on}
+      title={on ? 'Voices on: click to mute' : 'Read aloud: narration and agents'} aria-label={on ? 'Mute voices' : 'Read aloud'}>
       {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
     </button>
   )
 }
 
 /** Short narration over the 3D view for steps where nobody is acting (chapter, stage, landing, waiting). */
-export function StageCaption({ beat, traitor }: { beat?: Beat; traitor?: RoleKey }) {
+export function StageCaption({ beat, traitor, onDone }: { beat?: Beat; traitor?: RoleKey; onDone?: () => void }) {
   if (!beat) return null
-  const voice = <VoiceToggle text={captionText(beat, traitor)} />
+  const voice = <VoiceToggle text={captionText(beat, traitor)} onDone={onDone} />
   if (beat.type === 'chapter') {
     const c = CHAPTER_COPY[beat.chapter](traitor)
     if (!c.text) return null
@@ -133,6 +119,7 @@ export function StepControls({ index, total, canNext, onNext, onBack, auto, onAu
     <div className="step-bar" role="group" aria-label="Playback">
       <button className="btn ghost" onClick={onBack} disabled={index === 0}><ArrowLeft size={16} /> Back</button>
       <span className="step-count">Step {index + 1} of {total}</span>
+      <VoiceToggle className="btn ghost icon voice-mini" />
       <button className="btn ghost icon" onClick={onAuto} aria-pressed={auto} title={auto ? 'Pause auto-play' : 'Auto-play'}>{auto ? <Pause size={16} /> : <Play size={16} />} {auto ? 'Pause' : 'Auto'}</button>
       <button className="btn primary" onClick={onNext} disabled={!canNext}>
         {canNext ? <>Next <ArrowRight size={16} /></> : <><Loader2 className="spin" size={16} /> Waiting</>}

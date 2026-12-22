@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { ROLE } from '../copy'
+import { speak, stopSpeaking, useVoiceOn } from '../voice'
 import type { RoleKey } from '../types'
 import { ROLES } from '../types'
 import type { MapProps } from './BaseMap'
@@ -181,37 +182,69 @@ function RadarSweep() {
 
 // ---------------------------------------------------------------- crew
 // ---------------------------------------------------------------- speech
-const BUBBLE_MAX = 240
-/** Types out each line the agent says in this step, one after another. */
-function SpeechBubble({ speech, color, name }: { speech: NonNullable<MapProps['speech']>; color: string; name: string }) {
+const CPS = 40 // typing speed, characters per second: about reading pace
+/** Types out each line the agent says in this step, one after another, reading it aloud when the voice is on.
+ *  A line moves on only when it has been typed and spoken (or, with the voice off, given time to read). */
+function SpeechBubble({ speech, color, name, role, onDone }: {
+  speech: NonNullable<MapProps['speech']>; color: string; name: string; role: RoleKey; onDone?: () => void
+}) {
+  const [voice] = useVoiceOn()
   const [i, setI] = useState(0)
   const [n, setN] = useState(0)
-  useEffect(() => { setI(0); setN(0) }, [speech.key])
+  const [spoken, setSpoken] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const doneRef = useRef(false)
+  useEffect(() => { setI(0); setN(0); setSpoken(false); doneRef.current = false }, [speech.key])
   const line = speech.lines[Math.min(i, speech.lines.length - 1)]
-  const full = line.text.length > BUBBLE_MAX ? line.text.slice(0, BUBBLE_MAX - 1).trimEnd() + '…' : line.text
-  useEffect(() => {
-    if (n < full.length) {
-      const t = setTimeout(() => setN(x => Math.min(full.length, x + 3)), 18)
-      return () => clearTimeout(t)
-    }
-    if (i < speech.lines.length - 1) {
-      const t = setTimeout(() => { setI(x => x + 1); setN(0) }, 2600)
-      return () => clearTimeout(t)
-    }
-  }, [n, full.length, i, speech.lines.length])
+  const full = line.text
+  const last = i >= speech.lines.length - 1
   const to = line.kind === 'finding' ? 'conclusion' : line.kind === 'vote' ? 'secret vote' : line.kind === 'order' ? `order to ${line.to}` : line.to
+  // Speak the line (or wait a reading time) once per line.
+  useEffect(() => {
+    let cancelled = false
+    setSpoken(false)
+    if (voice) {
+      const lead = i === 0 ? `${name}${line.kind === 'order' ? `, order to ${line.to}` : ''}. ` : ''
+      speak(lead + full, role).then(() => { if (!cancelled) setSpoken(true) })
+    } else {
+      const words = full.split(/\s+/).length
+      const t = setTimeout(() => !cancelled && setSpoken(true), full.length / CPS * 1000 + Math.max(2500, words * 250))
+      return () => { cancelled = true; clearTimeout(t) }
+    }
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speech.key, i, voice])
+  useEffect(() => () => stopSpeaking(), [])
+  // Typing.
+  useEffect(() => {
+    if (n >= full.length) return
+    const t = setTimeout(() => setN(x => Math.min(full.length, x + 2)), 2000 / CPS)
+    return () => clearTimeout(t)
+  }, [n, full.length])
+  useEffect(() => { const el = box.current; if (el) el.scrollTop = el.scrollHeight }, [n])
+  // Next line, or done.
+  useEffect(() => {
+    if (n < full.length || !spoken) return
+    if (!last) { const t = setTimeout(() => { setI(x => x + 1); setN(0) }, 700); return () => clearTimeout(t) }
+    if (!doneRef.current) { doneRef.current = true; onDone?.() }
+  }, [n, full.length, spoken, last, onDone])
+  const skip = () => {
+    stopSpeaking()
+    if (!last) { setI(x => x + 1); setN(0) } else { setN(full.length); setSpoken(true) }
+  }
   return (
     <div className={`s3-speech ${line.kind}`} style={{ ['--c' as any]: color }} aria-live="polite">
       <div className="s3-speech-head">
         <b>{name}</b><span className="s3-speech-arrow">→</span><span className={`s3-speech-to ${line.kind}`}>{to}</span>
         {speech.lines.length > 1 && <span className="s3-speech-n">{i + 1}/{speech.lines.length}</span>}
+        <button className="s3-speech-skip" onClick={skip} title={last ? 'Show all' : 'Next message'} aria-label={last ? 'Show the whole message' : 'Next message'}>›</button>
       </div>
-      <div className="s3-speech-text">{full.slice(0, n)}{n < full.length && <span className="caret" />}</div>
+      <div className="s3-speech-text" ref={box}>{full.slice(0, n)}{n < full.length && <span className="caret" />}</div>
     </div>
   )
 }
 
-function Astronaut3D({ role, target, active, traitor, tool, speech }: { role: RoleKey; target: V3; active: boolean; traitor: boolean; tool?: { text: string; ok: boolean }; speech?: MapProps['speech'] }) {
+function Astronaut3D({ role, target, active, traitor, tool, speech, onSpeechDone }: { role: RoleKey; target: V3; active: boolean; traitor: boolean; tool?: { text: string; ok: boolean }; speech?: MapProps['speech']; onSpeechDone?: () => void }) {
   const g = useRef<THREE.Group>(null)
   const ring = useRef<THREE.Mesh>(null)
   const color = ROLE[role].color
@@ -246,7 +279,7 @@ function Astronaut3D({ role, target, active, traitor, tool, speech }: { role: Ro
       {traitor && <Html position={[0, 2.6, 0]} center><div className="s3-tag traitor">TRAITOR</div></Html>}
       {active && speech && speech.lines.length > 0 && (
         <Html position={[0, traitor ? 3.3 : 2.6, 0]} zIndexRange={[50, 40]} style={{ transform: 'translate(-50%, -100%)' }}>
-          <SpeechBubble speech={speech} color={ROLE[role].color} name={ROLE[role].name} />
+          <SpeechBubble speech={speech} color={ROLE[role].color} name={ROLE[role].name} role={role} onDone={onSpeechDone} />
         </Html>
       )}
       {active && tool && !traitor && !(speech && speech.lines.length) && (
@@ -385,7 +418,7 @@ export default function Scene3D(p: MapProps) {
       {p.sentryOn && investigating && <RadarSweep />}
       {ROLES.map(r => (
         <Astronaut3D key={r} role={r} target={crewPos(r)} active={p.activeRole === r} traitor={p.traitor === r}
-          tool={p.activeRole === r ? p.activeTool : undefined} speech={p.activeRole === r ? p.speech : undefined} />
+          tool={p.activeRole === r ? p.activeTool : undefined} speech={p.activeRole === r ? p.speech : undefined} onSpeechDone={p.activeRole === r ? p.onSpeechDone : undefined} />
       ))}
       {p.threads.slice(-10).map((t, i) => {
         const a = crewPos(t.from), [bx, bz] = MOD[t.to].pos

@@ -14,6 +14,7 @@ import { Guess, Verdict } from './components/Verdict'
 import { CHAPTERS, PHASE_PLAIN, ROLE } from './copy'
 import type { Branch, Sources } from './timeline'
 import { buildBeats, metaFrom, seen } from './timeline'
+import { useVoiceOn } from './voice'
 import type { GameEvent, RoleKey } from './types'
 
 const EMPTY: Sources = { mission: [], black_box: [], glass_box: [], results: {}, live: false, ended: false, mystery: true }
@@ -46,12 +47,22 @@ export default function App() {
   const traitor: RoleKey | undefined = chosenTraitor ?? (reveal ? (src.results.glass_box ?? src.results.black_box)?.double_agent : undefined)
   const canNext = idx < beats.length - 1 && beat?.type !== 'guess'
 
-  // Auto-play: one step every few seconds; it stops at the guess.
+  // Auto-play stops at the guess. A step where someone speaks (an agent's bubble, or the narrator with the voice on)
+  // waits until they have finished; other steps advance after a short pause. 90 s is a safety limit.
+  const [voiceOn] = useVoiceOn()
+  const [doneIdx, setDoneIdx] = useState(-1)
+  const markDone = useCallback(() => setDoneIdx(idx), [idx])
+  const speaks = (beat?.type === 'turn' && view3d && (beat.messages.length > 0 || !!beat.finding || !!beat.vote))
+    || (voiceOn && (beat?.type === 'chapter' || beat?.type === 'phase' || beat?.type === 'landing'))
   useEffect(() => {
     if (!auto || !canNext) return
-    const t = setTimeout(() => setCursor(c => c + 1), beat?.type === 'turn' ? 3800 : 2400)
+    if (speaks && doneIdx !== idx) {
+      const t = setTimeout(() => setCursor(c => c + 1), 90000)
+      return () => clearTimeout(t)
+    }
+    const t = setTimeout(() => setCursor(c => c + 1), speaks ? 900 : beat?.type === 'turn' ? 3800 : 2400)
     return () => clearTimeout(t)
-  }, [auto, canNext, idx, beat?.type])
+  }, [auto, canNext, idx, beat?.type, speaks, doneIdx])
   useEffect(() => { if (beat?.type === 'verdict') setPanel('votes') }, [beat?.type])
 
   const onEvent = useCallback((ev: GameEvent) => {
@@ -166,7 +177,7 @@ export default function App() {
         <main className="stage">
           <section className="left card" aria-label="Mission">
             {(() => {
-              const mp = { stage, activeRole: activeTurn?.role, activeTool: lastAction, speech, landing: s.landing?.outcome,
+              const mp = { stage, activeRole: activeTurn?.role, activeTool: lastAction, speech, onSpeechDone: markDone, landing: s.landing?.outcome,
                 sentryOn: chapter === 'glass_box', pinged, threads, traitor, votes: reveal ? (src.results.glass_box?.votes ?? []) : undefined }
               return view3d
                 ? <Suspense fallback={<div className="s3-loading">Loading the 3D base…</div>}><Scene3D {...mp} /></Suspense>
@@ -179,7 +190,7 @@ export default function App() {
               <button className={view3d ? 'on' : ''} onClick={() => setView3d(true)} disabled={!webgl}>3D</button>
               <button className={!view3d ? 'on' : ''} onClick={() => setView3d(false)}>Map</button>
             </div>
-            <div className="overlay-top"><StageCaption beat={beat} traitor={chosenTraitor} /></div>
+            <div className="overlay-top"><StageCaption beat={beat} traitor={chosenTraitor} onDone={markDone} /></div>
             {(beat?.type === 'guess' || beat?.type === 'verdict') && (
               <div className="overlay-modal">
                 <section className="card big-card">

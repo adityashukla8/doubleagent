@@ -539,7 +539,7 @@ blockquote.finding { border-left-color: var(--ink); background: var(--paper); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* speech bubble over an agent's head */
-.s3-speech { width: 300px; background: #fff; border: 2px solid var(--c); border-radius: 14px; padding: 9px 12px 10px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22); position: relative; margin-bottom: 14px; pointer-events: none; animation: pop 0.25s var(--ease); }
+.s3-speech { width: 380px; background: #fff; border: 2px solid var(--c); border-radius: 14px; padding: 9px 12px 10px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22); position: relative; margin-bottom: 14px; pointer-events: auto; animation: pop 0.25s var(--ease); }
 .s3-speech::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; background: #fff; border-right: 2px solid var(--c); border-bottom: 2px solid var(--c); transform: translateX(-50%) rotate(45deg); }
 .s3-speech-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; font-size: 12px; }
 .s3-speech-head b { color: var(--c); font-weight: 800; }
@@ -650,3 +650,9 @@ button.tn-caret:hover { background: #e2eeee; }
 .voice-btn { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-3); cursor: pointer; transition: all 0.15s; }
 .voice-btn:hover { color: var(--ink); border-color: var(--ink-3); }
 .voice-btn.on { background: var(--mars); border-color: var(--mars); color: #fff; box-shadow: 0 0 0 4px color-mix(in oklab, var(--mars) 22%, transparent); }
+.s3-speech-text { max-height: 190px; overflow-y: auto; white-space: pre-wrap; padding-right: 4px; scrollbar-width: thin; }
+.s3-speech-skip { margin-left: 4px; width: 22px; height: 22px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; color: var(--ink-2); font: 700 15px/1 var(--sans); display: grid; place-items: center; cursor: pointer; padding: 0 0 2px; }
+.s3-speech-skip:hover { background: var(--paper); color: var(--ink); }
+.s3-speech-n { margin-left: auto; }
+.voice-mini { width: 40px; justify-content: center; padding: 0; }
+.voice-mini.on { background: var(--mars); border-color: var(--mars); color: #fff; }

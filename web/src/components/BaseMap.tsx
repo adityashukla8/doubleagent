@@ -9,6 +9,8 @@ export interface MapProps {
   activeTool?: { text: string; ok: boolean }
   /** What the active agent is saying in this step, shown as a speech bubble over its head in 3D. */
   speech?: { key: string; lines: { to: string; text: string; kind: 'message' | 'order' | 'finding' | 'vote' }[] }
+  /** Called once the agent has finished saying everything in this step (typed, and spoken when the voice is on). */
+  onSpeechDone?: () => void
   landing?: { result: string; site?: string }
   sentryOn: boolean
   pinged: RoleKey[]
