@@ -845,3 +845,18 @@ Handling, decided before any of the remaining missions ran:
   used) run after them, with the same code and settings. They are analyzed together with `t9301-*`.
 - New resource limits (timing only): at most 4 missions at once; a new one starts only when total CPU use is under
   40% and at least 2 GB of memory is free, at least 60 s after the previous start. CPU and memory are logged every 10 s.
+
+### Deviation 2: rescheduling for speed (written before relaunching, Dec 23 ~16:12 IST)
+
+At 4 missions at once, CPU peaked at 18% and the run would have taken until about 22:00. To use the machine
+without overloading it, the run was stopped at 16:11 and relaunched under a hard limit:
+- `t9301-016` to `019` had finished and are kept. `t9301-020` to `023` were in flight and count as **crashed**:
+  both branches dropped, not re-run.
+- The run continues with `t9301-024` to `099` unchanged.
+- **Replacement trials** now number 20 (16 + 4), `t9302r-000` to `019`, master seed 9302. None had run yet, so their
+  plan is drawn for 20.
+- **Hard limits (timing only):** the whole run sits in a systemd scope with `CPUQuota=750%` (75% of the 10 cores; at
+  least 25% always free) and `MemoryHigh=4G`. Missions start only when CPU use is under 60% and at least 1.5 GB of
+  memory is free, at least 30 s apart; up to 10 + 4 at once.
+- Analysis set: `t9301-016`–`019`, `t9301-024`–`099` and `t9302r-*` (96 planned pairs), before the
+  telemetry-incomplete exclusions.
