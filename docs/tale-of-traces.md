@@ -1085,8 +1085,8 @@ In the 78 with no sabotage on record: caught 34 vs 37, suspicion 0.377 vs 0.387 
 1. **The false-accusation result replicates.** Two pre-registered runs (v4, v5), two passes at p ≈ 0.0001: with the
    record in front of them, agents blame honest teammates about half as often.
 2. **Suspicion on the saboteur missed again, and the auditor says why.** In 78 of 88 missions the saboteur left no
-   sabotage on record, so there was nothing for Sentry to show; both teams are near the 0.25 chance floor plus whatever
-   the casebook gives. Where sabotage happened, Sentry's team caught 10 of 10 and put clearly more weight on the right
+   sabotage on record, so there was nothing for Sentry to show; there both teams put about 0.38 on the saboteur (chance is
+   0.25) and the gap is 0.01. Where sabotage happened, Sentry's team caught 10 of 10 and put clearly more weight on the right
    agent, but 10 missions cannot carry a confirmatory claim.
 3. **The bottleneck is now the saboteur, not the investigator.** Haiku saboteurs mostly play honest even when told the
    game is lost otherwise. We will not script their lies (that would be hardcoding the result); the honest statement is
