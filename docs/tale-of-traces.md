@@ -627,8 +627,8 @@ a glitching honest agent 32% of the time, below the 40% expected by chance, the 
   or in persuasion, not in a tool call.
 - **The team with Sentry blamed the Flight Director in 9.** Sentry makes the decider visible as the last link
   before the bad outcome ("its abort ended the mission", "it ordered the 5 km setting"). Without a trace back to
-  whoever argued for it, the person who acted takes the blame. Of these 14 missions, 9 were persuasion or relay
-  lies.
+  whoever argued for it, the person who acted takes the blame. Of these 14 missions, 8 were persuasion
+  missions and 2 more were Comms lying about the lander's replies.
 - **Sentry exposes honest agents' small overstatements.** These agents are LLMs, and honest ones overstate too:
   "I searched every record" with no search call, "nothing left the ellipse" with no position data. With Sentry,
   those become convictions. In t8801-048, Navigation (the saboteur) told the team about its secret instructions
