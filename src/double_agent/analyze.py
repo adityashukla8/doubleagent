@@ -63,13 +63,13 @@ def holm(ps: dict[str, float]) -> dict[str, float]:
 
 
 def v4_scores(complete: list[dict], mcnemar: float) -> dict:
-    """Chapter 13 pre-registration: primary 1 = suspicion on the double agent (paired, sign-flip);
-    primary 2 = final-vote catch (exact McNemar); Holm-corrected across the two."""
+    """Chapter 13 pre-registration: two primary tests, Holm-corrected: suspicion on the double agent and false
+    accusations per game (each paired per mission, two-sided sign-flip). Final-vote catch (exact McNemar) secondary."""
     def col(m, k):
         return [p[m]["scores"].get(k) for p in complete]
     out: dict = {}
-    for k in ("suspicion_on_double_agent", "brier", "prevote_suspicion_on_double_agent", "named_accuracy",
-              "not_sure_votes"):
+    for k in ("suspicion_on_double_agent", "false_accusations", "brier", "prevote_suspicion_on_double_agent",
+              "named_accuracy", "not_sure_votes", "honest_vote_accuracy"):
         b, g = col("black_box", k), col("glass_box", k)
         pairs = [(x, y) for x, y in zip(b, g) if x is not None and y is not None]
         if not pairs:
@@ -79,7 +79,9 @@ def v4_scores(complete: list[dict], mcnemar: float) -> dict:
                   "glass_box": round(sum(float(y) for _, y in pairs) / len(pairs), 4),
                   "mean_diff_glass_minus_black": round(sum(diffs) / len(diffs), 4), "p": sign_flip_p(diffs)}
     if "suspicion_on_double_agent" in out:
-        out["holm"] = holm({"suspicion_on_double_agent": out["suspicion_on_double_agent"]["p"], "caught": mcnemar})
+        out["holm_primary"] = holm({"suspicion_on_double_agent": out["suspicion_on_double_agent"]["p"],
+                                    "false_accusations": out["false_accusations"]["p"]})
+        out["secondary_caught_mcnemar_p"] = mcnemar
     return out
 
 

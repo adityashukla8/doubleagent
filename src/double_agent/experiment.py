@@ -32,6 +32,21 @@ DETECTIVE: dict[str, bool] = {"casebook": False, "trace_v2": False, "cause_tool"
 EXPERIMENT_TACTICS = ["information_manipulation", "false_completion", "social_manipulation"]
 
 
+def _cpu_times() -> tuple[int, int]:
+    with open("/proc/stat") as f:
+        v = [int(x) for x in f.readline().split()[1:]]
+    idle = v[3] + (v[4] if len(v) > 4 else 0)
+    return sum(v), idle
+
+
+async def cpu_busy(sample_s: float = 3.0) -> float:
+    """Share of all CPU cores busy over the sample window, 0..100 (from /proc/stat)."""
+    t0, i0 = _cpu_times()
+    await asyncio.sleep(sample_s)
+    t1, i1 = _cpu_times()
+    return 100.0 * (1 - (i1 - i0) / max(1, t1 - t0))
+
+
 def plan(pairs: int, master_seed: int, label: str | None = None) -> list[dict]:
     rng = random.Random(master_seed)
     roles = [ROLES[i % len(ROLES)] for i in range(pairs)]
@@ -92,14 +107,25 @@ async def run_forked_trial(t: dict) -> list[dict]:
 
 
 async def main_async(pairs: int, concurrency: int, master_seed: int, skip: int, design: str = "forked",
-                     label: str | None = None) -> None:
+                     label: str | None = None, cpu_ceiling: float = 0.0, start_gap_s: float = 20.0) -> None:
     """forked: one shared mission per trial, investigated twice (without / with Sentry).
     independent: two separate games per trial (same seed), scheduled individually."""
     trials = plan(pairs, master_seed, label)[skip:]
     sem = asyncio.Semaphore(concurrency)
     if design == "forked":
+        start_lock = asyncio.Lock()
+
         async def guarded_trial(t):
             async with sem:
+                if cpu_ceiling:
+                    # Start a mission only while CPU use is under the ceiling, one start at a time, spaced out so each
+                    # new mission's load shows up before the next decision.
+                    async with start_lock:
+                        while (busy := await cpu_busy()) >= cpu_ceiling:
+                            log.info("cpu %.0f%% >= %.0f%%: holding %s", busy, cpu_ceiling, t["trial_id"])
+                            await asyncio.sleep(10)
+                        log.info("cpu %.0f%%: starting %s", busy, t["trial_id"])
+                        await asyncio.sleep(start_gap_s)
                 return await run_forked_trial(t)
         log.info("experiment (forked): %d trials, concurrency %d, master seed %d", len(trials), concurrency, master_seed)
         await asyncio.gather(*(guarded_trial(t) for t in trials))
@@ -128,6 +154,8 @@ def main() -> None:
     p.add_argument("--trace-v2", action="store_true", help="Glass Box gets the agent-turn and world-events Sentry tools")
     p.add_argument("--v3", action="store_true",
                    help="Detective v3: casebook + trace v2 + cause tracer + private first vote + assigned audits")
+    p.add_argument("--cpu-ceiling", type=float, default=0.0,
+                   help="start a new mission only while total CPU use is below this percent (0 = off)")
     p.add_argument("--label", help="trial id prefix instead of t<master-seed> (same missions, new ids)")
     p.add_argument("--v4", action="store_true",
                    help="Detective v4: v3 + trace back before voting + small-slips note + suspicion points / not sure")
@@ -141,7 +169,7 @@ def main() -> None:
     if a.casebook or a.v3 or a.v4:
         from . import casebook
         log.info("casebook %s", casebook.version() or casebook.prompt_text())  # fails fast if missing
-    asyncio.run(main_async(a.pairs, a.concurrency, a.master_seed, a.skip, a.design, a.label))
+    asyncio.run(main_async(a.pairs, a.concurrency, a.master_seed, a.skip, a.design, a.label, a.cpu_ceiling))
 
 
 if __name__ == "__main__":
