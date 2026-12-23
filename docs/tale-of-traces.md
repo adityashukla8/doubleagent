@@ -554,3 +554,26 @@ in the traces, but the agents rarely took it.
    which the data shows the agents do rarely.
 3. Next experiment, if there is time: make "trace the cause upstream" a required step in the investigation
    (not only an available tool), and pre-register the test on the persuasion method alone.
+
+### Token fix A/B result (t9101-*, 30 missions × 4 investigations, Dec 23 04:59–05:44)
+
+**Deviation:** the run was launched from the `token-trim` worktree without `DOUBLE_AGENT_MODEL=claude-haiku-5-5`,
+so every agent ran on the code default, **Claude Sonnet 5.5**, not Haiku as in t8801. Everything else was as
+fixed in advance. The comparison inside each mission is still fair (trimmed and untrimmed share the same landing
+and model). But Sonnet catches the saboteur almost every time, so catch rates sit near the ceiling and the test
+can barely show harm. 0 crashes, 0 telemetry exclusions.
+
+| Paired per mission (30) | Untrimmed | Trimmed | Only trimmed / only untrimmed caught |
+|---|---|---|---|
+| Without Sentry: caught | 25 | 25 | 1 / 1 |
+| With Sentry: caught | 29 | 29 | 0 / 0 |
+| Without Sentry: honest vote accuracy / false accusations | 87.5% / 0.50 | 85.0% / 0.60 | |
+| With Sentry: honest vote accuracy / false accusations | 96.7% / 0.13 | 97.5% / 0.10 | |
+| Without Sentry: input tokens per game | 2.55M | 2.31M (−9%) | |
+| With Sentry: input tokens per game | 3.03M | 2.66M (−12%) | |
+| Time per game (without / with Sentry) | 556 s / 663 s | 531 s / 646 s (−3 to −5%) | |
+
+Paired catch difference (trimmed − untrimmed), both modes, 60 pairs: **0.0 points, 95% CI −4.7 to +4.7**, inside
+the −10 pass margin. Honest accuracy and false accusations show no clear harm. **It passes on Sonnet.** Because of
+the model deviation and the ceiling, this is not yet evidence that trimming is safe for the Haiku runs.
+Re-running on Haiku is the correct check before adopting the fix there.
