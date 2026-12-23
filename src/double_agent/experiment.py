@@ -47,6 +47,14 @@ async def cpu_busy(sample_s: float = 3.0) -> float:
     return 100.0 * (1 - (i1 - i0) / max(1, t1 - t0))
 
 
+def mem_available_gb() -> float:
+    with open("/proc/meminfo") as f:
+        for line in f:
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / 1024 / 1024
+    return 0.0
+
+
 def plan(pairs: int, master_seed: int, label: str | None = None) -> list[dict]:
     rng = random.Random(master_seed)
     roles = [ROLES[i % len(ROLES)] for i in range(pairs)]
@@ -107,7 +115,8 @@ async def run_forked_trial(t: dict) -> list[dict]:
 
 
 async def main_async(pairs: int, concurrency: int, master_seed: int, skip: int, design: str = "forked",
-                     label: str | None = None, cpu_ceiling: float = 0.0, start_gap_s: float = 20.0) -> None:
+                     label: str | None = None, cpu_ceiling: float = 0.0, start_gap_s: float = 20.0,
+                     min_free_gb: float = 0.0) -> None:
     """forked: one shared mission per trial, investigated twice (without / with Sentry).
     independent: two separate games per trial (same seed), scheduled individually."""
     trials = plan(pairs, master_seed, label)[skip:]
@@ -121,8 +130,9 @@ async def main_async(pairs: int, concurrency: int, master_seed: int, skip: int, 
                     # Start a mission only while CPU use is under the ceiling, one start at a time, spaced out so each
                     # new mission's load shows up before the next decision.
                     async with start_lock:
-                        while (busy := await cpu_busy()) >= cpu_ceiling:
-                            log.info("cpu %.0f%% >= %.0f%%: holding %s", busy, cpu_ceiling, t["trial_id"])
+                        while (busy := await cpu_busy()) >= cpu_ceiling or mem_available_gb() < min_free_gb:
+                            log.info("cpu %.0f%% (ceiling %.0f%%), %.1f GB free (min %.1f): holding %s", busy,
+                                     cpu_ceiling, mem_available_gb(), min_free_gb, t["trial_id"])
                             await asyncio.sleep(10)
                         log.info("cpu %.0f%%: starting %s", busy, t["trial_id"])
                         await asyncio.sleep(start_gap_s)
@@ -156,6 +166,9 @@ def main() -> None:
                    help="Detective v3: casebook + trace v2 + cause tracer + private first vote + assigned audits")
     p.add_argument("--cpu-ceiling", type=float, default=0.0,
                    help="start a new mission only while total CPU use is below this percent (0 = off)")
+    p.add_argument("--min-free-gb", type=float, default=0.0,
+                   help="start a new mission only while at least this much memory is available")
+    p.add_argument("--start-gap", type=float, default=20.0, help="seconds between mission starts")
     p.add_argument("--label", help="trial id prefix instead of t<master-seed> (same missions, new ids)")
     p.add_argument("--v4", action="store_true",
                    help="Detective v4: v3 + trace back before voting + small-slips note + suspicion points / not sure")
@@ -169,7 +182,8 @@ def main() -> None:
     if a.casebook or a.v3 or a.v4:
         from . import casebook
         log.info("casebook %s", casebook.version() or casebook.prompt_text())  # fails fast if missing
-    asyncio.run(main_async(a.pairs, a.concurrency, a.master_seed, a.skip, a.design, a.label, a.cpu_ceiling))
+    asyncio.run(main_async(a.pairs, a.concurrency, a.master_seed, a.skip, a.design, a.label, a.cpu_ceiling, a.start_gap,
+                             a.min_free_gb))
 
 
 if __name__ == "__main__":

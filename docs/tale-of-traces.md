@@ -829,3 +829,19 @@ Planning estimate (not a result): the paired suspicion gap is about +0.03 to +0.
 - **Known caveat, stated in advance:** "not sure" exists for both teams, and test 2 rewards a team that abstains
   instead of guessing. Accuracy when naming someone and the catch rate are reported beside it, so abstaining
   can't hide in it.
+
+### Deviation: the run was interrupted at ~15:44 (written before resuming, Dec 23 ~15:55 IST)
+
+16 missions (`t9301-000` to `015`) ran at once. The machine has 7.6 GB of memory for WSL, and the missions' Claude
+processes exhausted it. Memory and CPU hit their limits (CPU peaked at 96%; the start limit of 60% only controlled
+when missions started), the editor crashed, and the experiment process died with it. All 16 had landed; none had
+finished both investigations (one branch of `t9301-000` was saved).
+
+Handling, decided before any of the remaining missions ran:
+- `t9301-000` to `015` count as **crashed** under the pre-registered rule: both branches dropped, reported with the
+  count. They are not re-run.
+- The run resumes with `t9301-016` to `099` unchanged (same seeds and assignments).
+- To keep the planned size, 16 **replacement trials** with a new master seed (`t9302r-000` to `015`, seed 9302, never
+  used) run after them, with the same code and settings. They are analyzed together with `t9301-*`.
+- New resource limits (timing only): at most 4 missions at once; a new one starts only when total CPU use is under
+  40% and at least 2 GB of memory is free, at least 60 s after the previous start. CPU and memory are logged every 10 s.
