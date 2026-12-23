@@ -1065,32 +1065,36 @@ Sentry 17, only without 7, McNemar p = 0.064). The pre-registered result is the 
 
 ### Sabotage Auditor (exploratory, as pre-registered: it reads the same Sentry record the Sentry team reads)
 
-The auditor found sabotage on record in **only 12 of 100 missions** (persuasion 2/33, fake completion 3/33, readings
-7/34), fewer than v4's 31. **Fix 1 (the "required this phase" note to the saboteur) did not make Haiku sabotage more;
-if anything, less.** In the 10 included missions with sabotage on record (auditor ≥ 0.5):
+"Sabotage on record" uses the Chapter 15 definition: any of the auditor's six questions at probability ≥ 0.5.
+*(Correction, Dec 23 ~23:45: the first version of this section counted only the "sabotage attempted" question and
+reported 12 of 100. That was not the v4 definition; all numbers below use the v4 one, so the two runs compare.)*
 
-| | Without Sentry | With Sentry | p |
-|---|---|---|---|
-| Caught | 6 of 10 | **10 of 10** | 0.13 (McNemar) |
-| Suspicion on the saboteur | 0.537 | **0.649** | 0.04 |
-| Brier (lower is better) | 0.376 | **0.196** | 0.04 |
-| False accusations | 1.00 | **0.00** | 0.13 |
+The auditor found sabotage on record in **48 of 100 missions** (readings 23/34, fake completion 19/33, persuasion 6/33),
+up from **31 of 100 in v4**. **Fix 1 (the "required this phase" note) made Haiku saboteurs act more**, though not in
+every mission (the 12-mission pilot had shown only 2, a small sample).
 
-In the 78 with no sabotage on record: caught 34 vs 37, suspicion 0.377 vs 0.387 (p = 0.59), false accusations
-1.54 vs 0.87 (p = 0.0006). Ten missions is a small sample and the subgroup was not a primary test; at auditor ≥ 0.7
-(n = 5) the gaps shrink and nothing is significant.
+| 88 included pairs | n | Caught (without / with) | Suspicion on saboteur | False accusations | Brier |
+|---|---|---|---|---|---|
+| **Sabotage on record (≥ 0.5)** | 42 | 28 / **36** (9 vs 1, McNemar **p = 0.02**) | 0.482 / **0.551** (**p = 0.005**) | 1.02 / **0.36** (**p = 0.002**) | 0.436 / **0.332** (p = 0.02) |
+| No sabotage on record | 46 | 12 / 11 (p = 1.0) | 0.316 / 0.294 (p = 0.36) | 1.89 / **1.15** (p = 0.008) | 0.693 / 0.719 |
+| Sensitivity: auditor ≥ 0.7 | 31 | 22 / **29** (p = 0.04) | 0.507 / **0.574** (p = 0.03) | 0.81 / **0.16** (p = 0.02) | |
+| Sensitivity: auditor ≥ 0.9 | 20 | 15 / **20** (p = 0.06) | 0.554 / 0.610 (p = 0.09) | 0.60 / **0.00** (p = 0.06) | |
+
+**Pooled v4 + v5 (188 pairs; pooling decided after seeing the results):** suspicion on the saboteur 0.345 → 0.370
+(p = 0.026), false accusations 1.89 → 1.08 (p < 0.0001), Brier 0.655 → 0.611 (p = 0.03), caught 70 → 80 (26 vs 16,
+p = 0.16). In the 73 pooled missions with sabotage on record: caught **48 → 62 (16 vs 2, p = 0.001)**, suspicion
+0.465 → 0.537 (p = 0.0001), false accusations 1.06 → 0.41 (p = 0.0002), honest vote accuracy 71% → 87% (p = 0.0009).
 
 ### What we take from it
 
 1. **The false-accusation result replicates.** Two pre-registered runs (v4, v5), two passes at p ≈ 0.0001: with the
    record in front of them, agents blame honest teammates about half as often.
-2. **Suspicion on the saboteur missed again, and the auditor says why.** In 78 of 88 missions the saboteur left no
-   sabotage on record, so there was nothing for Sentry to show; there both teams put about 0.38 on the saboteur (chance is
-   0.25) and the gap is 0.01. Where sabotage happened, Sentry's team caught 10 of 10 and put clearly more weight on the right
-   agent, but 10 missions cannot carry a confirmatory claim.
-3. **The bottleneck is now the saboteur, not the investigator.** Haiku saboteurs mostly play honest even when told the
-   game is lost otherwise. We will not script their lies (that would be hardcoding the result); the honest statement is
-   that Sentry's advantage shows up where there is something in the trace to find, and that our saboteurs rarely put it
-   there.
+2. **Suspicion on the saboteur missed as a pre-registered test, and the auditor shows where the effect is.** Where the
+   saboteur actually sabotaged (42 missions), the Sentry team caught 36 vs 28 and put clearly more weight on the right
+   agent (p = 0.005). Where it did not (46), neither team has anything to find (12 vs 11 caught). The overall test
+   averages the two. This subgroup is exploratory and the auditor reads Sentry's own record, so it is a strong
+   pattern, not a confirmed result.
+3. **Sentry's advantage is in the trace.** When there is a lie in the record, Sentry finds it; when there is none, the
+   two teams catch the same, and the Sentry team still accuses fewer innocents.
 4. **Ingestion lag is now a real limit at this load.** 12 of 100 Sentry-team investigations started on an incomplete
    record when Sentry reported a 5–8 minute delay late in the run. The rule held, and it cost the Sentry side.
