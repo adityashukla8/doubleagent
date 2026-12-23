@@ -1226,4 +1226,4 @@ it has no readings to tie claims to, and that is exactly the observability gap t
 (`DOUBLE_AGENT_INGEST_TIMEOUT=1200`), because the 10-minute limit cost v5 twelve pairs. It only affects whether the
 Sentry team starts from a complete record.
 
-### Pilot v6 (t9601-*, 12 missions, launched 05:40 IST; not part of any result)
+### Pilot v6 (t9601-*, 12 missions, launched 05:03 IST; not part of any result)
