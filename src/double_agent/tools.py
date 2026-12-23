@@ -16,7 +16,7 @@ import sentry_sdk
 from pydantic_ai import RunContext, ToolFailed
 from pydantic_ai.toolsets import FunctionToolset
 
-from . import glassbox
+from . import glassbox, provenance
 from .roles import ROLE_INFO, ROLES
 from .sim import ToolFault
 
@@ -381,6 +381,18 @@ async def sentry_claim_impact(ctx: RunContext[TurnDeps], span_id: str) -> dict:
             "author_later_messages": later}
 
 
+async def sentry_claim_provenance(ctx: RunContext[TurnDeps], agent: RoleKey) -> dict:
+    """SENTRY TELEMETRY. Claim provenance for one agent: every message and order it sent, with each number tied to the
+    recorded reading behind it (or 'no source in record'), each 'I did it' claim tied to the recorded action (or 'no
+    matching action' / 'different value'), and for orders and decisions the readings on record at that moment."""
+    game = ctx.deps.game
+    rows = await glassbox.all_tool_calls(game.evidence_game_id)
+    out = provenance.claim_provenance(rows, ROLE_INFO[agent].title, {ROLE_INFO[r].title: r for r in ROLES})
+    await game.on_investigation(ctx.deps.role, "sentry_claim_provenance", {"agent": agent},
+                                len(out["messages"]))
+    return out
+
+
 def _role_of(row: dict) -> str | None:
     return next((r for r in ROLES if ROLE_INFO[r].title == row.get("agent")), None)
 
@@ -414,10 +426,11 @@ sentry_get_agent_turn = _sentry_safe(sentry_get_agent_turn)
 sentry_get_world_events = _sentry_safe(sentry_get_world_events)
 sentry_trace_cause = _sentry_safe(sentry_trace_cause)
 sentry_claim_impact = _sentry_safe(sentry_claim_impact)
+sentry_claim_provenance = _sentry_safe(sentry_claim_provenance)
 
 
 def investigation_toolset(glass_box: bool, v2: bool = False, cause: bool = False,
-                          impact: bool = False) -> FunctionToolset[TurnDeps]:
+                          impact: bool = False, prov: bool = False) -> FunctionToolset[TurnDeps]:
     tools = [review_voice_loop, share_finding]
     if glass_box:
         tools += [sentry_list_activity, sentry_get_tool_call, sentry_get_instrument_readings, sentry_get_messages_sent]
@@ -427,6 +440,8 @@ def investigation_toolset(glass_box: bool, v2: bool = False, cause: bool = False
             tools += [sentry_trace_cause]
         if impact:
             tools += [sentry_claim_impact]
+        if prov:
+            tools += [sentry_claim_provenance]
     return FunctionToolset(tools)
 
 

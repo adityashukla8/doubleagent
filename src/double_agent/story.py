@@ -131,7 +131,7 @@ def reveal(result: dict[str, Any]) -> None:
         "traceback": bool(cfg.get("traceback")), "slips_note": bool(cfg.get("slips_note")),
         "suspicion": bool(cfg.get("suspicion")), "chute_guidance": bool(cfg.get("chute_guidance")),
         "sabotage_quota": bool(cfg.get("sabotage_quota")), "readback": bool(cfg.get("readback")),
-        "claim_impact": bool(cfg.get("claim_impact")),
+        "claim_impact": bool(cfg.get("claim_impact")), "provenance": bool(cfg.get("provenance")),
         "casebook_version": _casebook_version() if cfg.get("casebook") else "",
     }
     attrs.update({f"score_{k}": v for k, v in s.items()})
