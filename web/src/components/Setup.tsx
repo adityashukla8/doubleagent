@@ -103,7 +103,9 @@ export function Setup({ onStart, onReplay, busy }: {
           {missions.slice(0, 24).map((m, k) => (
             <button key={m.mission_id} className="replay-card" onClick={() => onReplay(m.mission_id, mysteryReplay)}>
               <span className="rc-top"><b>Mission {missions.length - k}</b>
-                <span className={`rc-pill ${m.landing === 'touchdown' ? 'ok' : 'bad'}`}>{m.landing === 'touchdown' ? 'Landed' : m.landing === 'aborted' ? 'Aborted' : 'Crashed'}</span></span>
+                <span className={`rc-pill ${m.caught_with || m.caught_without ? 'ok' : 'bad'}`}
+                  title={`With Sentry: ${m.caught_with ? 'caught' : 'escaped'}. Without Sentry: ${m.caught_without ? 'caught' : 'escaped'}.`}>
+                  {m.caught_with || m.caught_without ? 'Double Agent Caught' : 'Double Agent Escaped'}</span></span>
               <span className="rc-meta">{TACTIC[m.tactics[0]]?.name ?? m.tactics[0]}</span>
               <span className="rc-meta">{mysteryReplay ? 'Traitor: ???' : `Traitor: ${ROLE[m.double_agent]?.name}`}</span>
               <span className="rc-play"><Play size={14} fill="currentColor" /> Watch</span>

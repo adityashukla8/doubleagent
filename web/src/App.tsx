@@ -140,7 +140,7 @@ export default function App() {
       ...activeTurn.messages.map(m => {
         const order = m.text.startsWith('ORDER:')
         const to = m.to === 'all' ? 'everyone' : `${order ? '' : 'private to '}${ROLE[m.to as RoleKey]?.name ?? m.to}`
-        return { to, text: order ? m.text.slice(6).trim() : m.text, kind: (order ? 'order' : 'message') as 'order' | 'message' }
+        return { to, toRole: (m.to === 'all' ? 'all' : m.to) as RoleKey | 'all', text: order ? m.text.slice(6).trim() : m.text, kind: (order ? 'order' : 'message') as 'order' | 'message' }
       }),
       ...(activeTurn.finding && !activeTurn.messages.length ? [{ to: '', text: activeTurn.finding.text, kind: 'finding' as const }] : []),
       ...(activeTurn.vote ? [{ to: '', text: 'I’ve cast my secret vote.', kind: 'vote' as const }] : []),
@@ -149,10 +149,13 @@ export default function App() {
   const lastAction = activeTurn?.actions[activeTurn.actions.length - 1]
     ?? (activeTurn?.queries.length ? { text: activeTurn.queries[activeTurn.queries.length - 1].text, ok: true } : undefined)
 
+  const goHome = () => { stopRef.current(); setView('setup'); history.replaceState(null, '', '/') }
+
   return (
     <div className="app">
       <header className={`topbar ${view === 'setup' ? 'dark' : ''}`}>
-        <div className="brand">
+        <div className="brand" role="link" tabIndex={0} title="Home" aria-label="Double Agent, go home" style={{ cursor: 'pointer' }}
+          onClick={goHome} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome() } }}>
           <img className="brand-logo" src={view === 'setup' ? '/logo-dark.png' : '/logo.png'} alt="Double Agent" />
           <div className="brand-text"><div className="brand-sub">Can AI agents catch a traitor?<br />Can Sentry.io help?</div></div>
         </div>
@@ -167,7 +170,7 @@ export default function App() {
         )}
         <div className="top-actions">
           <button className="btn ghost icon-only" onClick={() => setOnboard(true)} aria-label="How it works" title="How it works"><CircleHelp size={18} /></button>
-          {view === 'game' && <button className="btn ghost icon-only" aria-label="New mission" title="New mission" onClick={() => { stopRef.current(); setView('setup'); history.replaceState(null, '', '/') }}><RotateCcw size={18} /></button>}
+          {view === 'game' && <button className="btn ghost icon-only" aria-label="New mission" title="New mission" onClick={goHome}><RotateCcw size={18} /></button>}
         </div>
       </header>
 
@@ -197,7 +200,7 @@ export default function App() {
                   {beat.type === 'guess'
                     ? <Guess onGuess={r => { setGuess(r); setCursor(c => c + 1) }} />
                     : <Verdict results={src.results} guess={guess} landing={s.landing?.outcome} links={links}
-                        onAgain={() => { stopRef.current(); setView('setup'); history.replaceState(null, '', '/') }} />}
+                        onAgain={goHome} />}
                 </section>
               </div>
             )}

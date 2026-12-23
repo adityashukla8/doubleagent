@@ -485,9 +485,9 @@ blockquote.finding { border-left-color: var(--ink); background: var(--paper); }
 .replay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .replay-card { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border-radius: 14px; background: #1e2838; border: 1.5px solid #34435b; color: #fff; transition: border-color 0.2s, transform 0.15s var(--ease); }
 .replay-card:hover { border-color: #ff8a3d; transform: translateY(-2px); }
-.rc-top { display: flex; justify-content: space-between; align-items: center; }
-.rc-top b { font-size: 15px; }
-.rc-pill { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+.rc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+.rc-top b { font-size: 15px; white-space: nowrap; }
+.rc-pill { white-space: nowrap; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
 .rc-pill.ok { background: rgba(61, 220, 151, 0.18); color: #6ee7b0; }
 .rc-pill.bad { background: rgba(255, 84, 104, 0.18); color: #ff9aa6; }
 .rc-meta { color: #a9b4c6; font-size: 13px; }

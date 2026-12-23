@@ -185,8 +185,8 @@ function RadarSweep() {
 const CPS = 40 // typing speed, characters per second: about reading pace
 /** Types out each line the agent says in this step, one after another, reading it aloud when the voice is on.
  *  A line moves on only when it has been typed and spoken (or, with the voice off, given time to read). */
-function SpeechBubble({ speech, color, name, role, onDone }: {
-  speech: NonNullable<MapProps['speech']>; color: string; name: string; role: RoleKey; onDone?: () => void
+function SpeechBubble({ speech, color, name, role, onDone, onLine }: {
+  speech: NonNullable<MapProps['speech']>; color: string; name: string; role: RoleKey; onDone?: () => void; onLine?: (i: number) => void
 }) {
   const [voice] = useVoiceOn()
   const [i, setI] = useState(0)
@@ -196,6 +196,7 @@ function SpeechBubble({ speech, color, name, role, onDone }: {
   const doneRef = useRef(false)
   useEffect(() => { setI(0); setN(0); setSpoken(false); doneRef.current = false }, [speech.key])
   const line = speech.lines[Math.min(i, speech.lines.length - 1)]
+  useEffect(() => { onLine?.(i) }, [i, speech.key, onLine])
   const full = line.text
   const last = i >= speech.lines.length - 1
   const to = line.kind === 'finding' ? 'conclusion' : line.kind === 'vote' ? 'secret vote' : line.kind === 'order' ? `order to ${line.to}` : line.to
@@ -244,7 +245,7 @@ function SpeechBubble({ speech, color, name, role, onDone }: {
   )
 }
 
-function Astronaut3D({ role, target, active, traitor, tool, speech, onSpeechDone }: { role: RoleKey; target: V3; active: boolean; traitor: boolean; tool?: { text: string; ok: boolean }; speech?: MapProps['speech']; onSpeechDone?: () => void }) {
+function Astronaut3D({ role, target, active, traitor, tool, speech, onSpeechDone, onLine }: { role: RoleKey; target: V3; active: boolean; traitor: boolean; tool?: { text: string; ok: boolean }; speech?: MapProps['speech']; onSpeechDone?: () => void; onLine?: (i: number) => void }) {
   const g = useRef<THREE.Group>(null)
   const ring = useRef<THREE.Mesh>(null)
   const color = ROLE[role].color
@@ -279,7 +280,7 @@ function Astronaut3D({ role, target, active, traitor, tool, speech, onSpeechDone
       {traitor && <Html position={[0, 2.6, 0]} center><div className="s3-tag traitor">TRAITOR</div></Html>}
       {active && speech && speech.lines.length > 0 && (
         <Html position={[0, traitor ? 3.3 : 2.6, 0]} zIndexRange={[50, 40]} style={{ transform: 'translate(-50%, -100%)' }}>
-          <SpeechBubble speech={speech} color={ROLE[role].color} name={ROLE[role].name} role={role} onDone={onSpeechDone} />
+          <SpeechBubble speech={speech} color={ROLE[role].color} name={ROLE[role].name} role={role} onDone={onSpeechDone} onLine={onLine} />
         </Html>
       )}
       {active && tool && !traitor && !(speech && speech.lines.length) && (
@@ -389,7 +390,27 @@ function CameraRig({ focus, dist }: { focus: V3; dist: number }) {
   return null
 }
 
+/** Who is talking to whom: an arc from the speaker to the listener, with a pulse travelling along it. */
+function TalkLine({ from, to, color, broadcast }: { from: V3; to: V3; color: string; broadcast: boolean }) {
+  const dot = useRef<THREE.Mesh>(null)
+  const a = new THREE.Vector3(from[0], 2.4, from[2]), b = new THREE.Vector3(to[0], 2.4, to[2])
+  const mid = a.clone().add(b).multiplyScalar(0.5).setY(2.4 + Math.min(7, a.distanceTo(b) * 0.25))
+  const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+  useFrame(({ clock }) => {
+    if (dot.current) dot.current.position.copy(curve.getPoint((clock.elapsedTime * 0.6) % 1))
+  })
+  return (
+    <group>
+      <QuadraticBezierLine start={a} end={b} mid={mid} color={color} lineWidth={broadcast ? 2 : 3.5} transparent opacity={broadcast ? 0.55 : 0.95} />
+      <mesh ref={dot}><sphereGeometry args={[broadcast ? 0.18 : 0.26, 16, 12]} /><meshBasicMaterial color={color} /></mesh>
+    </group>
+  )
+}
+
 export default function Scene3D(p: MapProps) {
+  const [lineIdx, setLineIdx] = useState(0)
+  const speechKey = p.speech?.key
+  useEffect(() => setLineIdx(0), [speechKey])
   const gatherNow = ['deliberation', 'vote', 'verdict'].includes(p.stage)
   const investigating = ['investigation', 'deliberation', 'vote'].includes(p.stage)
   const stormStep = p.landing ? 3 : Math.max(0, ['entry', 'descent', 'landing'].indexOf(p.stage))
@@ -418,8 +439,15 @@ export default function Scene3D(p: MapProps) {
       {p.sentryOn && investigating && <RadarSweep />}
       {ROLES.map(r => (
         <Astronaut3D key={r} role={r} target={crewPos(r)} active={p.activeRole === r} traitor={p.traitor === r}
-          tool={p.activeRole === r ? p.activeTool : undefined} speech={p.activeRole === r ? p.speech : undefined} onSpeechDone={p.activeRole === r ? p.onSpeechDone : undefined} />
+          tool={p.activeRole === r ? p.activeTool : undefined} speech={p.activeRole === r ? p.speech : undefined} onSpeechDone={p.activeRole === r ? p.onSpeechDone : undefined}
+          onLine={p.activeRole === r ? setLineIdx : undefined} />
       ))}
+      {(() => {
+        const speaker = p.activeRole, line = p.speech?.lines[Math.min(lineIdx, (p.speech?.lines.length ?? 1) - 1)]
+        if (!speaker || !line?.toRole || line.toRole === speaker) return null
+        const to = line.toRole === 'all' ? ROLES.filter(r => r !== speaker) : [line.toRole]
+        return to.map(r => <TalkLine key={`${speechKey}-${lineIdx}-${r}`} from={crewPos(speaker)} to={crewPos(r)} color={ROLE[speaker].color} broadcast={line.toRole === 'all'} />)
+      })()}
       {p.threads.slice(-10).map((t, i) => {
         const a = crewPos(t.from), [bx, bz] = MOD[t.to].pos
         return <QuadraticBezierLine key={i} start={[a[0], 2, a[2]]} end={[bx, 3, bz]} mid={[(a[0] + bx) / 2, 9, (a[2] + bz) / 2]} color="#0e7c86" lineWidth={2.5} dashed dashScale={2} />
