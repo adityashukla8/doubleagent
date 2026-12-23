@@ -642,3 +642,42 @@ uncheckable role. Sentry adds detection on actions and relays, and replaces the 
 habit: blame whoever made the final call. Fix to try next: before voting, require
 `sentry_trace_cause` from the bad outcome back through `prompted_by` to the first message that argued for it, and
 tell the detectives that a small, admitted overstatement by an honest agent is expected noise, not sabotage.
+
+## Chapter 12: the bigger lesson: debugging agents through their traces made the system fairer, cheaper and more accurate
+
+The catch rate is one result of this project. The other is what the traces let *us* do as the builders. A team of
+autonomous agents fails in ways nobody planned for: a bug in the turn loop, a habit of blaming one role, a quiet
+waste of tokens. None of these shows up in the final answer. Each one showed up in the traces, and each one led to a
+change we could then measure. Every chapter of this log follows the same loop: **trace → finding → change → measure**.
+
+| What the traces showed | Where | What we changed | What it bought |
+|---|---|---|---|
+| A landing "crash" with no final commit: the relay span after `deploy_beacons` was missing. The bug was in our turn loop, not in the agents. | Ch 1 | Decision cycles per phase | **Accuracy.** The next game landed, and agents were no longer blamed for our bug. |
+| Glass Box games starting before their spans were searchable (Sentry reported its own ingestion lag) | Ch 1 | Wait for ingestion; flag and exclude `telemetry_complete: false` | **Fairness of the experiment.** No team is judged on missing evidence. |
+| Comms blamed for every harmful command, because its name is on every relay span | Ch 6 | `game.prompted_by` / `ordered_by` attributes, span links, turn view | **Fairness.** Wrong votes against Comms fell from 109 to 77 (t8701). |
+| Red herrings: "debris went to 0" with no cause, which sent detectives hunting | Ch 6 | `world.event` spans with cause and causing span | **Accuracy.** World events were used in every game. |
+| The case files created a new scapegoat: wrong votes against an honest Navigation rose from 46 to 117, citing the case files nearly word for word | Ch 7 | Case files rewritten as "what to check", with "honest agents can match a case file" as a trap | **Fairness.** The next run's Navigation result: 12 vs 11 catches, no scapegoat pattern. |
+| The Flight Director was never caught (0 of 5) | Ch 6 | Assigned audits that include the leader | **Accuracy.** Caught 11/20 with Sentry vs 4/20 without (t8801). |
+| Deliberation and voting used 46% of all tokens, re-sending raw query results | Ch 9 | Trim old tool results at each stage change (`ProcessHistory`) | **Efficiency.** Input tokens −9% (without Sentry) and −12% (with Sentry), catches unchanged in the A/B check (Sonnet; a Haiku re-check is pending). |
+| Agents rarely followed `prompted_by` back to a persuader; the cause tracer was used in 57 of 98 games | Ch 10 | Proposed: trace the cause upstream before voting | **Accuracy on persuasion.** Not yet tested. |
+| The Sentry team convicted an honest Flight Director in 18 missions and punished honest agents who admitted small overstatements | Ch 11 | Proposed: the same upstream trace, and tell detectives that small admitted overstatements are noise | **Fairness.** Not yet tested. |
+
+**Why this needed Sentry.** The agents' final votes and reasoning alone would never have shown most of these
+problems. Finding them took four things:
+- every tool call with its real arguments and results;
+- every agent turn with who prompted it;
+- every world change with its cause;
+- token counts per AI call and per stage.
+
+Sentry's Python SDK, its Pydantic AI and MCP integrations, and span links recorded all of this without hand-made
+logging around each model call. The Events API made it queryable. The same record serves two readers:
+- **The detective agents** query it during the game (the Glass Box team).
+- **We, the builders**, query it afterwards to debug the detectives, the saboteur, the simulator and our own code.
+
+**What this does not mean.** Sentry does not make the agents fair by itself. It shows you where they are unfair.
+The fixes are ours, and each one has to be measured. Chapter 7's case files show a fix can create a new bias, and
+only the next set of traces caught it. Two of the proposed changes above are still untested.
+
+The loop is also the main finding of the confirmatory run: **we found where Sentry stops helping (persuasion)
+because the traces showed us.** They also showed why: the detectives did not walk the `prompted_by` links. A team of
+agents you cannot trace can only be judged on its final answer. A team you can trace can be debugged.
