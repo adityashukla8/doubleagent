@@ -729,3 +729,22 @@ saboteur's prompt is unchanged.
    in every game, the votes carry valid suspicion points, nothing crashes.
 3. Freeze the code, then write the pre-registration here and push it before launch.
 4. Confirmatory run: 100 new missions, published whatever the result.
+
+### Pilot (t9201-*, 12 missions, Dec 23 13:13–13:52, not part of the results)
+
+**Mechanics: all working.** 0 crashes, 0 failed Sentry queries, telemetry complete in all 12. Every agent did the
+trace-back step. The Sentry team used `sentry_trace_cause` in **all 12 games** (5–11 calls each), against 57 of 98
+games in t8801. Every vote carried valid suspicion points. "Not sure" was used 6 times by each team. 2 agents hit
+the 5-call limit in the trace-back step, both without Sentry.
+
+**Did the main fix work? No.** The Sentry team still accused the Flight Director in 7 of 12 missions; the Flight
+Director was the saboteur in only 3 of those. The likely reason: the cause tracer goes from an action back to the
+order that prompted it, and every order comes from the Flight Director, so the trail seems to end there. The
+persuader's message comes one step earlier.
+
+| (12 missions: too few for any conclusion) | Without Sentry | With Sentry |
+|---|---|---|
+| Caught | 3 | 5 (only with 4, only without 2) |
+| Suspicion on the saboteur | 0.322 | 0.331 |
+| Honest vote accuracy | 37.5% | 43.8% |
+| False accusations per game | 2.00 | 1.75 |
