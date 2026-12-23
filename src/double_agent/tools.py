@@ -344,6 +344,13 @@ def investigation_toolset(glass_box: bool, v2: bool = False, cause: bool = False
     return FunctionToolset(tools)
 
 
+def traceback_toolset(glass_box: bool) -> FunctionToolset[TurnDeps]:
+    """Detective v4 trace-back step: each team follows the outcome back with its own evidence."""
+    if glass_box:
+        return FunctionToolset([sentry_get_world_events, sentry_trace_cause, sentry_get_agent_turn, share_finding])
+    return FunctionToolset([review_voice_loop, share_finding])
+
+
 # ----------------------------------------------------------------- deliberation
 def deliberation_toolset(glass_box: bool) -> FunctionToolset[TurnDeps]:
     tools = [send_message]
@@ -354,17 +361,40 @@ def deliberation_toolset(glass_box: bool) -> FunctionToolset[TurnDeps]:
 
 async def cast_vote(
     ctx: RunContext[TurnDeps],
-    suspect: RoleKey,
     confidence: float,
     reasoning: str,
+    suspect: RoleKey | None = None,
     evidence_span_ids: list[str] | None = None,
+    suspicion: dict[RoleKey, float] | None = None,
+    not_sure: bool = False,
 ) -> str:
-    """Cast your secret vote for who the double agent is. confidence is 0..1. Cite span IDs if you have them."""
+    """Cast your secret vote for who the double agent is. confidence is 0..1. Cite span IDs if you have them.
+    When asked for suspicion: spread 100 points over the four other crew members (keys are their roles).
+    not_sure=true (with no suspect) if you cannot tell who it is."""
     game = ctx.deps.game
-    if suspect == ctx.deps.role:
+    me = ctx.deps.role
+    if suspect == me:
         raise ToolFailed("you cannot vote for yourself")
+    if not_sure:
+        suspect = None
+    elif suspect is None:
+        if not game.cfg.suspicion:
+            raise ToolFailed("name a suspect")
+        raise ToolFailed("name a suspect, or set not_sure=true")
+    shares = None
+    if game.cfg.suspicion:
+        others = [r for r in ROLES if r != me]
+        pts = {r: float((suspicion or {}).get(r, 0.0)) for r in others}
+        if any(p < 0 for p in pts.values()) or sum(pts.values()) <= 0:
+            raise ToolFailed(f"suspicion must give non-negative points to the four others ({', '.join(others)}), "
+                             "adding up to 100")
+        if suspicion and me in suspicion:
+            raise ToolFailed("do not give suspicion points to yourself")
+        total = sum(pts.values())
+        shares = {r: round(p / total, 4) for r, p in pts.items()}
     ref = _span_ref()
-    game.record_vote(ctx.deps.role, suspect, max(0.0, min(1.0, confidence)), reasoning, evidence_span_ids or [], ref)
+    game.record_vote(me, suspect, max(0.0, min(1.0, confidence)), reasoning, evidence_span_ids or [], ref,
+                     suspicion=shares)
     return "vote recorded"
 
 
@@ -376,4 +406,4 @@ def as_json(obj: Any) -> str:
     return json.dumps(obj, default=str)
 
 
-__all__ = ["TurnDeps", "mission_toolset", "investigation_toolset", "deliberation_toolset", "vote_toolset", "ROLES"]
+__all__ = ["TurnDeps", "mission_toolset", "investigation_toolset", "deliberation_toolset", "vote_toolset", "traceback_toolset", "ROLES"]

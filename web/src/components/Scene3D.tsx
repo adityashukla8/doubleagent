@@ -424,7 +424,7 @@ export default function Scene3D(p: MapProps) {
         const a = crewPos(t.from), [bx, bz] = MOD[t.to].pos
         return <QuadraticBezierLine key={i} start={[a[0], 2, a[2]]} end={[bx, 3, bz]} mid={[(a[0] + bx) / 2, 9, (a[2] + bz) / 2]} color="#0e7c86" lineWidth={2.5} dashed dashScale={2} />
       })}
-      {p.votes?.map(v => {
+      {p.votes?.filter(v => v.suspect).map(v => {
         const a = crewPos(v.role), b = crewPos(v.suspect)
         return <Line key={v.role} points={[[a[0], 1.4, a[2]], [b[0], 1.4, b[2]]]} color={v.suspect === p.traitor ? '#1d7a4d' : '#b8332a'} lineWidth={3} dashed={v.suspect !== p.traitor} />
       })}

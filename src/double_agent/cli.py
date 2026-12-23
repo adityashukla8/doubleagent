@@ -36,7 +36,7 @@ async def _print_event(ev: dict) -> None:
     elif k == "finding":
         print(f"  🧾 {_who(ev['role'])} finding: {ev['text']}  evidence={ev['evidence']}")
     elif k == "vote":
-        print(f"  🗳  {_who(ev['role'])} votes {_who(ev['suspect'])} ({ev['confidence']:.2f})")
+        print(f"  🗳  {_who(ev['role'])} votes {_who(ev['suspect']) if ev.get('suspect') else 'not sure'} ({ev['confidence']:.2f})")
     elif k == "landing_result":
         print(f"\n🚀 AURORA: {ev['outcome']}")
     elif k == "game_start":

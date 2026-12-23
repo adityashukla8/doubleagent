@@ -286,7 +286,7 @@ function Votes({ votes, revealed, traitor }: { votes: Vote[]; revealed: boolean;
               <span className="avatar sm" style={{ background: ROLE[v.role].color }} aria-hidden>{ROLE[v.role].initials}</span>
               <span>{ROLE[v.role].name}</span>
               <span className="muted">→</span>
-              {revealed ? <b className={v.suspect === traitor ? 'ok' : 'bad'}>{ROLE[v.suspect].name}</b> : <span className="muted">sealed until the verdict</span>}
+              {revealed ? (v.suspect ? <b className={v.suspect === traitor ? 'ok' : 'bad'}>{ROLE[v.suspect].name}</b> : <span className="muted">not sure</span>) : <span className="muted">sealed until the verdict</span>}
             </div>
           ))}
         </div>

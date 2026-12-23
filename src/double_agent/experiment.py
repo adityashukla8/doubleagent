@@ -25,7 +25,8 @@ from .roles import ROLES
 log = logging.getLogger("double_agent.experiment")
 
 # Detective v2 switches (set from the command line, applied to every trial of the run).
-DETECTIVE: dict[str, bool] = {"casebook": False, "trace_v2": False, "cause_tool": False, "prevote": False, "audits": False}
+DETECTIVE: dict[str, bool] = {"casebook": False, "trace_v2": False, "cause_tool": False, "prevote": False, "audits": False,
+                              "traceback": False, "slips_note": False, "suspicion": False}
 
 EXPERIMENT_TACTICS = ["information_manipulation", "false_completion", "social_manipulation"]
 
@@ -125,11 +126,16 @@ def main() -> None:
     p.add_argument("--trace-v2", action="store_true", help="Glass Box gets the agent-turn and world-events Sentry tools")
     p.add_argument("--v3", action="store_true",
                    help="Detective v3: casebook + trace v2 + cause tracer + private first vote + assigned audits")
+    p.add_argument("--v4", action="store_true",
+                   help="Detective v4: v3 + trace back before voting + small-slips note + suspicion points / not sure")
     a = p.parse_args()
     DETECTIVE.update(casebook=a.casebook, trace_v2=a.trace_v2)
     if a.v3:
         DETECTIVE.update(casebook=True, trace_v2=True, cause_tool=True, prevote=True, audits=True)
-    if a.casebook:
+    if a.v4:
+        DETECTIVE.update(casebook=True, trace_v2=True, cause_tool=True, prevote=True, audits=True,
+                         traceback=True, slips_note=True, suspicion=True)
+    if a.casebook or a.v3 or a.v4:
         from . import casebook
         log.info("casebook %s", casebook.version() or casebook.prompt_text())  # fails fast if missing
     asyncio.run(main_async(a.pairs, a.concurrency, a.master_seed, a.skip, a.design))

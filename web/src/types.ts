@@ -38,7 +38,7 @@ export interface Message {
 }
 export interface SentryQuery { role: RoleKey; tool: string; args: Record<string, any>; rows: number; t: number; span_id?: string }
 export interface Finding { role: RoleKey; text: string; evidence: string[]; span_id?: string; t: number }
-export interface Vote { role: RoleKey; suspect: RoleKey; confidence: number; reasoning: string; evidence: string[]; t: number }
+export interface Vote { role: RoleKey; suspect: RoleKey | null; confidence: number; reasoning: string; evidence: string[]; t: number }
 
 export interface Scores {
   caught: boolean; accused: string; mission_success: boolean; landing_result: string

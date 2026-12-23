@@ -113,7 +113,7 @@ export function BaseMap(p: MapProps) {
         const [ax, ay] = pos(t.from), [bx, by] = moduleCenter(t.to)
         return <path key={i} d={`M${ax} ${ay - 20} Q${(ax + bx) / 2} ${Math.min(ay, by) - 70} ${bx} ${by - 10}`} className="thread" />
       })}
-      {p.votes?.map(v => {
+      {p.votes?.filter(v => v.suspect).map(v => {
         const [ax, ay] = pos(v.role), [bx, by] = pos(v.suspect)
         return <line key={v.role} x1={ax} y1={ay - 18} x2={bx} y2={by - 18} className={`vote-line ${v.suspect === p.traitor ? 'right' : 'wrong'}`} />
       })}

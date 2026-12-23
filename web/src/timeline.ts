@@ -9,7 +9,7 @@ export interface Action { tool: string; args: any; result: any; ok: boolean; spa
 export interface Msg { from: RoleKey; to: string; text: string; span_id?: string; phase: string; chapter: ChapterKey }
 export interface Query { role: RoleKey; tool: string; args: any; rows: number; text: string }
 export interface Finding { role: RoleKey; text: string; evidence: string[]; chapter: ChapterKey }
-export interface Vote { role: RoleKey; suspect: RoleKey; confidence: number; reasoning: string; evidence: string[]; chapter: ChapterKey }
+export interface Vote { role: RoleKey; suspect: RoleKey | null; confidence: number; reasoning: string; evidence: string[]; chapter: ChapterKey }
 
 export type Beat =
   | { type: 'chapter'; chapter: ChapterKey }

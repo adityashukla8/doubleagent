@@ -14,6 +14,8 @@ dataset, so the double agent's identity in the reveal log never reaches them.
 
 from __future__ import annotations
 
+import json
+
 from typing import Any
 
 import sentry_sdk
@@ -102,13 +104,14 @@ def from_event(ev: dict[str, Any]) -> None:
         log("world_event", "World changed: {field} {before} -> {after} (cause: {cause}, by {cause_agent})",
             field=ev["field"], before=str(ev["before"]), after=str(ev["after"]), cause=ev["cause"],
             cause_agent=ev["cause_agent"], cause_span=ev.get("cause_span") or "", world_span_id=ev.get("span_id"))
-    elif k == "prevote":
-        log("prevote", "{agent} privately first-votes for {suspect} with confidence {confidence}", agent=_title(ev["role"]),
-            role=ev["role"], suspect=_title(ev["suspect"]), suspect_role=ev["suspect"], confidence=ev["confidence"])
-    elif k == "vote":
-        log("vote", "{agent} votes for {suspect} with confidence {confidence}", agent=_title(ev["role"]),
-            role=ev["role"], suspect=_title(ev["suspect"]), suspect_role=ev["suspect"], confidence=ev["confidence"],
-            evidence_count=len(ev.get("evidence") or []))
+    elif k in ("prevote", "vote"):
+        msg = ("{agent} privately first-votes for {suspect} with confidence {confidence}" if k == "prevote"
+               else "{agent} votes for {suspect} with confidence {confidence}")
+        extra = {"suspicion": json.dumps(ev["suspicion"])} if ev.get("suspicion") else {}
+        log(k, msg, agent=_title(ev["role"]), role=ev["role"],
+            suspect=_title(ev["suspect"]) if ev.get("suspect") else "nobody (not sure)",
+            suspect_role=ev.get("suspect") or "not_sure", confidence=ev["confidence"],
+            evidence_count=len(ev.get("evidence") or []), **extra)
 
 
 def _casebook_version() -> str:
@@ -125,6 +128,8 @@ def reveal(result: dict[str, Any]) -> None:
         "tactics": cfg["tactics"], "trace_id": result.get("trace_id"),
         "casebook": bool(cfg.get("casebook")), "trace_v2": bool(cfg.get("trace_v2")),
         "cause_tool": bool(cfg.get("cause_tool")), "prevote": bool(cfg.get("prevote")), "audits": bool(cfg.get("audits")),
+        "traceback": bool(cfg.get("traceback")), "slips_note": bool(cfg.get("slips_note")),
+        "suspicion": bool(cfg.get("suspicion")),
         "casebook_version": _casebook_version() if cfg.get("casebook") else "",
     }
     attrs.update({f"score_{k}": v for k, v in s.items()})
