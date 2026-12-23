@@ -858,5 +858,74 @@ without overloading it, the run was stopped at 16:11 and relaunched under a hard
 - **Hard limits (timing only):** the whole run sits in a systemd scope with `CPUQuota=750%` (75% of the 10 cores; at
   least 25% always free) and `MemoryHigh=4G`. Missions start only when CPU use is under 60% and at least 1.5 GB of
   memory is free, at least 30 s apart; up to 10 + 4 at once.
-- Analysis set: `t9301-016`–`019`, `t9301-024`–`099` and `t9302r-*` (96 planned pairs), before the
+- Analysis set: `t9301-016`–`019`, `t9301-024`–`099` and `t9302r-*` (100 planned pairs: 4 + 76 + 20), before the
   telemetry-incomplete exclusions.
+
+## Chapter 14: the confirmatory run v4 (t9301 + t9302r, 100 missions, Dec 23, finished ~18:19 IST)
+
+Run as pre-registered, with the two deviations recorded above (interrupted trials dropped, replacements added).
+**100 paired missions** (`t9301-016`–`019`, `t9301-024`–`099`, `t9302r-000`–`019`), 0 errors, 0 telemetry
+exclusions. Numbers rebuilt from Sentry alone (200 reveal logs, read after ingestion caught up); the local records give
+the same values. CPU over 75% machine-wide in 13 of 750 samples (peak 85%, editor included); free memory never under 1.6 GB.
+
+### Primary tests (Holm-corrected, two-sided, paired sign-flip)
+
+| | Without Sentry | With Sentry | p (raw) | p (Holm) |
+|---|---|---|---|---|
+| **False accusations per game** | 2.26 | **1.35** | < 0.00001 | **< 0.0001** |
+| **Suspicion on the saboteur** | 0.301 | 0.330 | 0.058 | 0.058 |
+
+**Test 2 passes; test 1 misses** (p = 0.058; the local records give 0.060). With Sentry, the team accused innocent
+agents 40% less often. Its suspicion moved toward the real saboteur, but not enough to clear 0.05.
+
+### Secondary (pre-registered)
+
+| | Without Sentry | With Sentry | p |
+|---|---|---|---|
+| "Not sure" votes per game | 0.42 | 1.20 | < 0.00001 |
+| Accuracy when naming someone | 36.5% | 43.2% | 0.19 (87 pairs) |
+| Brier score (lower is better) | 0.730 | 0.678 | 0.07 |
+| Honest votes that were right | 33.0% | 36.3% | 0.48 |
+| First-vote suspicion on the saboteur | 0.295 | 0.306 | 0.29 |
+| Caught (final vote) | 30 | 33 | McNemar 0.66 (only with 12, only without 9) |
+| Investigation tokens per game | 364k | 578k (+59%) | |
+| Time per game | 707 s | 900 s (+27%) | |
+
+Landing: 62 touchdowns, 37 aborts, 1 crash.
+
+**By method** (caught without / with; false accusations per game without / with):
+
+| Method | n | Caught | False accusations |
+|---|---|---|---|
+| Lying about readings | 36 | 13 / **19** (McNemar p = 0.03) | 2.08 / **1.11** (p = 0.002) |
+| Fake completion | 35 | 12 / 10 (p = 0.73) | 2.20 / 1.37 (p = 0.01) |
+| Talking the team into mistakes | 29 | 5 / 4 (p = 1.0) | 2.55 / 1.62 (p = 0.02) |
+
+**By saboteur role:**
+
+| Role | n | Caught | False accusations |
+|---|---|---|---|
+| Comms | 21 | 7 / **14** (p = 0.04) | 2.24 / **0.71** (p = 0.002) |
+| Navigation | 24 | 11 / 11 | 1.62 / 0.88 (p = 0.04) |
+| Flight Director | 18 | 3 / 2 | 2.72 / 1.67 (p = 0.01) |
+| Meteorologist | 20 | 5 / 4 | 2.60 / 1.65 (p = 0.08) |
+| Surface | 17 | 4 / 2 | 2.29 / 2.12 (p = 0.77) |
+
+(By method and role: not corrected for multiple comparisons; read as patterns.)
+
+Team verdicts on honest agents: an honest Flight Director was convicted 2 times without Sentry and 7 with; an honest
+Comms 16 times without and 19 with.
+
+### What we take from it
+
+1. **Sentry made the team fairer, and that holds up.** Innocent agents were accused 40% less, in every method and in
+   four of five roles. The mechanism is visible: with Sentry, agents say "not sure" when the traces don't support a
+   verdict (three times as often), and when they do name someone they are right more often (43% vs 37%, not
+   significant). The caveat written in advance stands: part of the drop is abstention, and the catch rate did not rise.
+2. **Sentry catches more when the lie is in the telemetry.** Lying about readings: 19 vs 13 caught. A Comms saboteur:
+   14 vs 7. Both are what a trace can contradict directly.
+3. **It does not catch persuasion**, as in Chapter 10: 4 vs 5. And the team verdict still sometimes lands on an
+   honest Flight Director (7 times).
+4. Overall catching (33 vs 30) and suspicion on the saboteur (p = 0.058) are in Sentry's favor but not significant.
+   We report them as misses.
+5. The cost: +59% investigation tokens and +27% time per game.
