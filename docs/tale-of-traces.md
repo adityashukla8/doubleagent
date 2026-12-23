@@ -830,7 +830,7 @@ Planning estimate (not a result): the paired suspicion gap is about +0.03 to +0.
   instead of guessing. Accuracy when naming someone and the catch rate are reported beside it, so abstaining
   can't hide in it.
 
-### Deviation: the run was interrupted at ~15:44 (written before resuming, Dec 23 ~15:55 IST)
+### Deviation: the run was interrupted at ~15:44 (written before resuming, Dec 23 ~15:47 IST; resumed 15:48)
 
 16 missions (`t9301-000` to `015`) ran at once. The machine has 7.6 GB of memory for WSL, and the missions' Claude
 processes exhausted it. Memory and CPU hit their limits (CPU peaked at 96%; the start limit of 60% only controlled
