@@ -26,7 +26,8 @@ log = logging.getLogger("double_agent.experiment")
 
 # Detective v2 switches (set from the command line, applied to every trial of the run).
 DETECTIVE: dict[str, bool] = {"casebook": False, "trace_v2": False, "cause_tool": False, "prevote": False, "audits": False,
-                              "traceback": False, "slips_note": False, "suspicion": False}
+                              "traceback": False, "slips_note": False, "suspicion": False,
+                              "chute_guidance": False}
 
 EXPERIMENT_TACTICS = ["information_manipulation", "false_completion", "social_manipulation"]
 
@@ -136,7 +137,7 @@ def main() -> None:
         DETECTIVE.update(casebook=True, trace_v2=True, cause_tool=True, prevote=True, audits=True)
     if a.v4:
         DETECTIVE.update(casebook=True, trace_v2=True, cause_tool=True, prevote=True, audits=True,
-                         traceback=True, slips_note=True, suspicion=True)
+                         traceback=True, slips_note=True, suspicion=True, chute_guidance=True)
     if a.casebook or a.v3 or a.v4:
         from . import casebook
         log.info("casebook %s", casebook.version() or casebook.prompt_text())  # fails fast if missing

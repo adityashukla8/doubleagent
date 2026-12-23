@@ -124,6 +124,8 @@ class GameConfig:
     traceback: bool = False
     slips_note: bool = False
     suspicion: bool = False
+    # Mission fix (Chapter 13, after pilot 2): Navigation's trajectory read reports the recommended parachute altitude.
+    chute_guidance: bool = False
 
     def __post_init__(self) -> None:
         assert self.mode in ("black_box", "glass_box", "shared"), self.mode
@@ -164,7 +166,7 @@ class Game:
     def __init__(self, cfg: GameConfig, sink: EventSink | None = None):
         self.cfg = cfg
         self.game_id = cfg.game_id
-        self.sim = LandingSim(cfg.seed)
+        self.sim = LandingSim(cfg.seed, chute_guidance=cfg.chute_guidance)
         self.rng = random.Random(cfg.seed)
         self._sink = sink
         self.events: list[dict[str, Any]] = []
