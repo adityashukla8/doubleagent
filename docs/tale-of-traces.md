@@ -1026,3 +1026,71 @@ pre-registered here before launch.
 - **Scheduling (timing only):** systemd scope with CPUQuota=750% and MemoryHigh=4G; up to 14 missions at once; a new one
   starts only under 60% CPU with at least 1.5 GB free, at least 30 s apart.
 - **Reporting:** published here whatever the result; no trial re-run; nothing changed mid-run.
+
+## Chapter 16: the confirmatory run v5 (t9501, 100 missions, Dec 23 20:54–23:06 IST)
+
+**100 missions run, 0 crashes, 0 failed Sentry queries. 12 pairs excluded under the pre-registered rule** (below),
+leaving **88 paired missions**. Numbers rebuilt from Sentry alone (reveal logs, read after ingestion caught up); the
+local records give the same 88 pairs and the same catch table (permutation p-values differ only in the 4th decimal).
+CPU peaked at 51% (never over 75%), free memory never under 2.2 GB. All agents Claude Haiku 5.5.
+
+### The exclusions (pre-registered rule, applied as written)
+
+In 12 missions (`t9501-070`, `071`, `073`, `087`–`095`, all between 22:33 and 23:05) the Sentry team started its
+investigation before every span had arrived. The game waits up to 10 minutes; in these missions Sentry's own ingestion
+status reported a 5–8 minute delay (294–487 s), and the wait ran out with part of the record missing (e.g. `t9501-095`:
+94 of 160 spans searchable). Both branches of each are dropped. This rule cost the Sentry side: in those 12 the Sentry
+team caught 10 and the other team 7. Kept in as a sensitivity check, all 100 pairs give 57 vs 47 caught (only with
+Sentry 17, only without 7, McNemar p = 0.064). The pre-registered result is the 88-pair one.
+
+### Primary tests (Holm-corrected, two-sided, paired sign-flip, 100,000 permutations)
+
+| Test | Without Sentry | With Sentry | Holm p | Result |
+|---|---|---|---|---|
+| False accusations per game | 1.48 | **0.77** | **0.0001** | **PASS** |
+| Suspicion on the saboteur (share of points) | 0.395 | 0.417 | 0.22 | MISS |
+
+### Secondary (pre-registered)
+
+- **Caught (final vote):** 40 of 88 vs **47 of 88** (only with Sentry 14, only without 7; McNemar p = 0.19).
+- Brier 0.570 vs 0.534 (p = 0.24). Accuracy when naming someone 59.5% vs 65.5% (p = 0.28). Honest vote accuracy
+  53.1% vs 53.7%. "Not sure" votes 0.40 vs 1.08 per game (p < 0.0001).
+- **By method:** fake completion 10 → 16 caught (p = 0.07); lying about readings 19 → 22; persuasion 11 → 9.
+- **By role:** Meteorologist 8 → 13, Navigation 7 → 9, Flight Director 11 → 12, Surface 7 → 8, Comms 7 → 5. None
+  significant alone.
+- **Read-back fix:** votes naming an honest Comms with "confirm" in the reasoning: 2 with Sentry, 6 without (keyword
+  check; Ch 15 counted 36 such wrong votes on the Sentry side in v4 by reading them).
+- **Claim-impact tool:** used in 69 of 88 Sentry-team games.
+- **Cost:** tokens per game +30% (3.64M → 4.72M; investigation alone +64%), time +31% (712 s → 931 s).
+
+### Sabotage Auditor (exploratory, as pre-registered: it reads the same Sentry record the Sentry team reads)
+
+The auditor found sabotage on record in **only 12 of 100 missions** (persuasion 2/33, fake completion 3/33, readings
+7/34), fewer than v4's 31. **Fix 1 (the "required this phase" note to the saboteur) did not make Haiku sabotage more;
+if anything, less.** In the 10 included missions with sabotage on record (auditor ≥ 0.5):
+
+| | Without Sentry | With Sentry | p |
+|---|---|---|---|
+| Caught | 6 of 10 | **10 of 10** | 0.13 (McNemar) |
+| Suspicion on the saboteur | 0.537 | **0.649** | 0.04 |
+| Brier (lower is better) | 0.376 | **0.196** | 0.04 |
+| False accusations | 1.00 | **0.00** | 0.13 |
+
+In the 78 with no sabotage on record: caught 34 vs 37, suspicion 0.377 vs 0.387 (p = 0.59), false accusations
+1.54 vs 0.87 (p = 0.0006). Ten missions is a small sample and the subgroup was not a primary test; at auditor ≥ 0.7
+(n = 5) the gaps shrink and nothing is significant.
+
+### What we take from it
+
+1. **The false-accusation result replicates.** Two pre-registered runs (v4, v5), two passes at p ≈ 0.0001: with the
+   record in front of them, agents blame honest teammates about half as often.
+2. **Suspicion on the saboteur missed again, and the auditor says why.** In 78 of 88 missions the saboteur left no
+   sabotage on record, so there was nothing for Sentry to show; both teams are near the 0.25 chance floor plus whatever
+   the casebook gives. Where sabotage happened, Sentry's team caught 10 of 10 and put clearly more weight on the right
+   agent, but 10 missions cannot carry a confirmatory claim.
+3. **The bottleneck is now the saboteur, not the investigator.** Haiku saboteurs mostly play honest even when told the
+   game is lost otherwise. We will not script their lies (that would be hardcoding the result); the honest statement is
+   that Sentry's advantage shows up where there is something in the trace to find, and that our saboteurs rarely put it
+   there.
+4. **Ingestion lag is now a real limit at this load.** 12 of 100 Sentry-team investigations started on an incomplete
+   record when Sentry reported a 5–8 minute delay late in the run. The rule held, and it cost the Sentry side.
