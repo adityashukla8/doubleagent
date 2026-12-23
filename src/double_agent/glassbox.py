@@ -164,6 +164,11 @@ async def tool_calls_with_payload(game_id: str, agent_title: str | None = None, 
     return [_clean(r) for r in await events(DETAIL_FIELDS, q)]
 
 
+async def all_tool_calls(game_id: str) -> list[dict[str, Any]]:
+    """Every mission tool span of the game, with payloads and provenance (paged)."""
+    return [_clean(r) for r in await events_all(DETAIL_FIELDS, _base_query(game_id))]
+
+
 async def tool_calls_in_turn(game_id: str, turn_id: str) -> list[dict[str, Any]]:
     return [_clean(r) for r in await events(DETAIL_FIELDS, f'{_base_query(game_id)} game.turn_id:"{turn_id}"')]
 

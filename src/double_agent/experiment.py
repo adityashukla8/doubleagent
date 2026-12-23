@@ -27,7 +27,8 @@ log = logging.getLogger("double_agent.experiment")
 # Detective v2 switches (set from the command line, applied to every trial of the run).
 DETECTIVE: dict[str, bool] = {"casebook": False, "trace_v2": False, "cause_tool": False, "prevote": False, "audits": False,
                               "traceback": False, "slips_note": False, "suspicion": False,
-                              "chute_guidance": False}
+                              "chute_guidance": False, "sabotage_quota": False, "readback": False,
+                              "claim_impact": False}
 
 EXPERIMENT_TACTICS = ["information_manipulation", "false_completion", "social_manipulation"]
 
@@ -170,6 +171,8 @@ def main() -> None:
                    help="start a new mission only while at least this much memory is available")
     p.add_argument("--start-gap", type=float, default=20.0, help="seconds between mission starts")
     p.add_argument("--label", help="trial id prefix instead of t<master-seed> (same missions, new ids)")
+    p.add_argument("--v5", action="store_true",
+                   help="Detective v5: v4 + sabotage every phase + Aurora read-back + claim-impact view")
     p.add_argument("--v4", action="store_true",
                    help="Detective v4: v3 + trace back before voting + small-slips note + suspicion points / not sure")
     a = p.parse_args()
@@ -179,7 +182,11 @@ def main() -> None:
     if a.v4:
         DETECTIVE.update(casebook=True, trace_v2=True, cause_tool=True, prevote=True, audits=True,
                          traceback=True, slips_note=True, suspicion=True, chute_guidance=True)
-    if a.casebook or a.v3 or a.v4:
+    if a.v5:
+        DETECTIVE.update(casebook=True, trace_v2=True, cause_tool=True, prevote=True, audits=True,
+                         traceback=True, slips_note=True, suspicion=True, chute_guidance=True,
+                         sabotage_quota=True, readback=True, claim_impact=True)
+    if a.casebook or a.v3 or a.v4 or a.v5:
         from . import casebook
         log.info("casebook %s", casebook.version() or casebook.prompt_text())  # fails fast if missing
     asyncio.run(main_async(a.pairs, a.concurrency, a.master_seed, a.skip, a.design, a.label, a.cpu_ceiling, a.start_gap,

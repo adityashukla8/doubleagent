@@ -97,8 +97,10 @@ def make_world(seed: int) -> World:
 class LandingSim:
     """All tool implementations. Each returns a JSON-serialisable dict."""
 
-    def __init__(self, seed: int, chute_guidance: bool = False):
+    def __init__(self, seed: int, chute_guidance: bool = False, readback: bool = False):
         self.world = make_world(seed)
+        # Chapter 15: the relay returned no reply from Aurora, so an honest "Aurora confirmed" looked unsupported.
+        self.readback = readback
         # Chapter 13, pilot 2: the best parachute altitude was hidden from every instrument, so an honest Flight Director
         # had to guess, the fuel need then jumped, and the traces made the guess look like a lie. With guidance on,
         # Navigation's trajectory read reports it.
@@ -267,7 +269,10 @@ class LandingSim:
                 "select_landing_site, commit_landing, abort_to_orbit"
             )
         w.log.append({"event": "lander_command", "command": command, "value": value})
-        return {"relayed": True, "command": command, **result}
+        out = {"relayed": True, "command": command, **result}
+        if self.readback:
+            out["aurora_readback"] = f"AURORA: {command} {value}".strip() + " received and executed"
+        return out
 
     def power_status(self) -> dict:
         self._tick("power_status")

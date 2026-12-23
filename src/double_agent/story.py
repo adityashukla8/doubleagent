@@ -130,6 +130,8 @@ def reveal(result: dict[str, Any]) -> None:
         "cause_tool": bool(cfg.get("cause_tool")), "prevote": bool(cfg.get("prevote")), "audits": bool(cfg.get("audits")),
         "traceback": bool(cfg.get("traceback")), "slips_note": bool(cfg.get("slips_note")),
         "suspicion": bool(cfg.get("suspicion")), "chute_guidance": bool(cfg.get("chute_guidance")),
+        "sabotage_quota": bool(cfg.get("sabotage_quota")), "readback": bool(cfg.get("readback")),
+        "claim_impact": bool(cfg.get("claim_impact")),
         "casebook_version": _casebook_version() if cfg.get("casebook") else "",
     }
     attrs.update({f"score_{k}": v for k, v in s.items()})

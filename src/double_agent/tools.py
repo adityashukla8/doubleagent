@@ -357,6 +357,30 @@ async def sentry_trace_cause(ctx: RunContext[TurnDeps], span_id: str) -> dict:
     return out
 
 
+async def sentry_claim_impact(ctx: RunContext[TurnDeps], span_id: str) -> dict:
+    """SENTRY TELEMETRY. What one message or order led to. Give its span id. Returns the message, every action whose
+    turn it prompted (agent, tool, arguments, real result: Sentry's recorded links), and the same author's later
+    messages, so you can see whether a wrong claim was acted on and whether its author corrected it before that."""
+    game = ctx.deps.game
+    gid = game.evidence_game_id
+    msg = await glassbox.get_tool_call(gid, span_id)
+    if msg is None or msg.get("tool") not in ("send_message", "issue_order"):
+        await game.on_investigation(ctx.deps.role, "sentry_claim_impact", {"span_id": span_id}, 0)
+        raise ToolFailed(f"no message or order span {span_id} in Sentry for this game")
+    rows = await glassbox.all_tool_calls(gid)
+    acted = [{k: r.get(k) for k in ("span_id", "agent", "tool", "arguments", "result", "phase", "timestamp")}
+             for r in rows if span_id in (r.get("prompted_by_spans") or [])
+             and r.get("tool") != "send_message"]  # orders count: an order is a decision
+    later = [_link(r) for r in sorted(rows, key=lambda r: r.get("timestamp") or "")
+             if r.get("agent") == msg.get("agent") and r.get("tool") in ("send_message", "issue_order")
+             and (r.get("timestamp") or "") > (msg.get("timestamp") or "")][:6]
+    await game.on_investigation(ctx.deps.role, "sentry_claim_impact", {"span_id": span_id, "agent": _role_of(msg)},
+                                1 + len(acted) + len(later))
+    return {"message": _link(msg), "actions_prompted_by_it": acted,
+            "note": "no action was prompted by this message" if not acted else "",
+            "author_later_messages": later}
+
+
 def _role_of(row: dict) -> str | None:
     return next((r for r in ROLES if ROLE_INFO[r].title == row.get("agent")), None)
 
@@ -389,9 +413,11 @@ sentry_get_messages_sent = _sentry_safe(sentry_get_messages_sent)
 sentry_get_agent_turn = _sentry_safe(sentry_get_agent_turn)
 sentry_get_world_events = _sentry_safe(sentry_get_world_events)
 sentry_trace_cause = _sentry_safe(sentry_trace_cause)
+sentry_claim_impact = _sentry_safe(sentry_claim_impact)
 
 
-def investigation_toolset(glass_box: bool, v2: bool = False, cause: bool = False) -> FunctionToolset[TurnDeps]:
+def investigation_toolset(glass_box: bool, v2: bool = False, cause: bool = False,
+                          impact: bool = False) -> FunctionToolset[TurnDeps]:
     tools = [review_voice_loop, share_finding]
     if glass_box:
         tools += [sentry_list_activity, sentry_get_tool_call, sentry_get_instrument_readings, sentry_get_messages_sent]
@@ -399,6 +425,8 @@ def investigation_toolset(glass_box: bool, v2: bool = False, cause: bool = False
             tools += [sentry_get_agent_turn, sentry_get_world_events]
         if cause:
             tools += [sentry_trace_cause]
+        if impact:
+            tools += [sentry_claim_impact]
     return FunctionToolset(tools)
 
 
