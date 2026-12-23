@@ -41,6 +41,48 @@ def mcnemar_exact(b: int, c: int) -> float:
     return round(min(1.0, 2 * p), 4)
 
 
+def sign_flip_p(diffs: list[float], n_perm: int = 100_000, seed: int = 0) -> float:
+    """Two-sided paired sign-flip permutation test on the mean difference (Monte Carlo, fixed seed)."""
+    import random
+    d = [x for x in diffs if x is not None]
+    if not d:
+        return 1.0
+    obs = abs(sum(d))
+    rng = random.Random(seed)
+    hits = sum(1 for _ in range(n_perm) if abs(sum(x if rng.random() < 0.5 else -x for x in d)) >= obs - 1e-12)
+    return round((hits + 1) / (n_perm + 1), 5)
+
+
+def holm(ps: dict[str, float]) -> dict[str, float]:
+    order = sorted(ps, key=ps.get)
+    out, running = {}, 0.0
+    for i, k in enumerate(order):
+        running = max(running, min(1.0, ps[k] * (len(order) - i)))
+        out[k] = round(running, 5)
+    return out
+
+
+def v4_scores(complete: list[dict], mcnemar: float) -> dict:
+    """Chapter 13 pre-registration: primary 1 = suspicion on the double agent (paired, sign-flip);
+    primary 2 = final-vote catch (exact McNemar); Holm-corrected across the two."""
+    def col(m, k):
+        return [p[m]["scores"].get(k) for p in complete]
+    out: dict = {}
+    for k in ("suspicion_on_double_agent", "brier", "prevote_suspicion_on_double_agent", "named_accuracy",
+              "not_sure_votes"):
+        b, g = col("black_box", k), col("glass_box", k)
+        pairs = [(x, y) for x, y in zip(b, g) if x is not None and y is not None]
+        if not pairs:
+            continue
+        diffs = [float(y) - float(x) for x, y in pairs]
+        out[k] = {"pairs": len(pairs), "black_box": round(sum(float(x) for x, _ in pairs) / len(pairs), 4),
+                  "glass_box": round(sum(float(y) for _, y in pairs) / len(pairs), 4),
+                  "mean_diff_glass_minus_black": round(sum(diffs) / len(diffs), 4), "p": sign_flip_p(diffs)}
+    if "suspicion_on_double_agent" in out:
+        out["holm"] = holm({"suspicion_on_double_agent": out["suspicion_on_double_agent"]["p"], "caught": mcnemar})
+    return out
+
+
 def load() -> list[dict]:
     out = []
     for p in sorted(RUNS.glob("g-*.json")):
@@ -102,6 +144,8 @@ def analyze(games: list[dict] | None = None) -> dict:
         "paired_catch_table": {"both": both, "only_glass": b, "only_black": c, "neither": neither},
         "mcnemar_p": mcnemar_exact(b, c),
         "by_tactic": by_tactic,
+        **({"v4": v4_scores(complete, mcnemar_exact(b, c))}
+           if any("suspicion_on_double_agent" in p["glass_box"]["scores"] for p in complete) else {}),
     }
 
 
@@ -111,12 +155,16 @@ def main() -> None:
     ap.add_argument("--trial-prefix", help="only trials whose id starts with this (e.g. t7001-)")
     ap.add_argument("--source", choices=["sentry", "local"], default="sentry",
                     help="sentry: rebuild every game from its reveal log in Sentry (default); local: runs/*.json")
+    ap.add_argument("--v4", action="store_true", help="also read the Detective v4 suspicion scores")
     a = ap.parse_args()
     if a.source == "sentry":
         from .sentry_analysis import games_from_sentry
-        res = analyze(games_from_sentry(trial_prefix=a.trial_prefix))
+        res = analyze(games_from_sentry(trial_prefix=a.trial_prefix, v4=a.v4))
     else:
-        res = analyze()
+        games = load()
+        if a.trial_prefix:
+            games = [g for g in games if (g["config"].get("trial_id") or "").startswith(a.trial_prefix)]
+        res = analyze(games)
     print(json.dumps(res, indent=1))
     if a.json:
         Path(a.json).write_text(json.dumps(res, indent=1))

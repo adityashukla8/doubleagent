@@ -19,6 +19,9 @@ SCORE_KEYS = [
     "duration_s", "mission_tool_calls", "telemetry_complete", "time_to_first_suspicion_s",
     "queries_on_double_agent_share", "evidence_on_double_agent_share",
 ]
+# Detective v4 (Chapter 13): suspicion scores. Only present in --v4 runs, so they are asked for only then.
+V4_KEYS = ["suspicion_on_double_agent", "brier", "not_sure_votes", "named_accuracy",
+           "prevote_suspicion_on_double_agent", "prevote_brier"]
 BOOL_KEYS = {"caught", "mission_success", "telemetry_complete"}
 STR_KEYS = {"accused", "landing_result"}
 
@@ -44,10 +47,11 @@ def _bool(v: Any) -> bool:
     return v in (True, 1, "true", "True", "1")
 
 
-def games_from_sentry(period: str = "14d", trial_prefix: str | None = None) -> list[dict]:
+def games_from_sentry(period: str = "14d", trial_prefix: str | None = None, v4: bool = False) -> list[dict]:
     rows: list[dict] = []
+    fields = FIELDS + ([_field(k) for k in V4_KEYS] if v4 else [])
     while True:  # page through Sentry's results (100 a page) with its cursor
-        page = _events_sync(FIELDS, "story.event:reveal", dataset="logs", per_page=100, period=period,
+        page = _events_sync(fields, "story.event:reveal", dataset="logs", per_page=100, period=period,
                             sort="-timestamp", cursor=f"0:{len(rows)}:0")
         rows += page
         if len(page) < 100 or len(rows) >= 2000:
@@ -60,7 +64,7 @@ def games_from_sentry(period: str = "14d", trial_prefix: str | None = None) -> l
         seen.add(gid)
         if trial_prefix and not (r.get("story.trial_id") or "").startswith(trial_prefix):
             continue
-        scores = {k: r.get(_field(k)) for k in SCORE_KEYS}
+        scores = {k: r.get(_field(k)) for k in SCORE_KEYS + (V4_KEYS if v4 else [])}
         for k in BOOL_KEYS:
             scores[k] = _bool(scores[k])
         for k in ("honest_vote_accuracy", "false_accusations", "evidence_citations", "evidence_valid_citations",
