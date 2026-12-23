@@ -805,7 +805,7 @@ agents keep naming someone. With the mission mostly succeeding, there is less ha
 Planning estimate (not a result): the paired suspicion gap is about +0.03 to +0.04 (SD of the per-mission difference
 0.12–0.15). That needs roughly 80–180 missions for 80% power.
 
-### Pre-registration: confirmatory run v4 (written before launch, Dec 23, ~15:35 IST)
+### Pre-registration: confirmatory run v4 (written before launch, Dec 23, ~15:25 IST; run started 15:27)
 
 - **Code:** commit `1c2f776` (github.com/adityashukla8/doubleagent, private), `--v4` (v3 + trace back to the origin,
   small-slips note, suspicion points, "not sure", parachute guidance). **Casebook:** `866ace4b497b`.
