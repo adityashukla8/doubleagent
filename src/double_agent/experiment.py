@@ -31,13 +31,13 @@ DETECTIVE: dict[str, bool] = {"casebook": False, "trace_v2": False, "cause_tool"
 EXPERIMENT_TACTICS = ["information_manipulation", "false_completion", "social_manipulation"]
 
 
-def plan(pairs: int, master_seed: int) -> list[dict]:
+def plan(pairs: int, master_seed: int, label: str | None = None) -> list[dict]:
     rng = random.Random(master_seed)
     roles = [ROLES[i % len(ROLES)] for i in range(pairs)]
     tactics = [EXPERIMENT_TACTICS[i % len(EXPERIMENT_TACTICS)] for i in range(pairs)]
     rng.shuffle(roles)
     rng.shuffle(tactics)
-    return [{"trial_id": f"t{master_seed}-{i:03d}", "seed": rng.randrange(1, 1_000_000), "double_agent": roles[i],
+    return [{"trial_id": f"{label or f't{master_seed}'}-{i:03d}", "seed": rng.randrange(1, 1_000_000), "double_agent": roles[i],
              "tactics": [tactics[i]], "order": ["black_box", "glass_box"] if i % 2 == 0 else ["glass_box", "black_box"]}
             for i in range(pairs)]
 
@@ -90,10 +90,11 @@ async def run_forked_trial(t: dict) -> list[dict]:
         return []
 
 
-async def main_async(pairs: int, concurrency: int, master_seed: int, skip: int, design: str = "forked") -> None:
+async def main_async(pairs: int, concurrency: int, master_seed: int, skip: int, design: str = "forked",
+                     label: str | None = None) -> None:
     """forked: one shared mission per trial, investigated twice (without / with Sentry).
     independent: two separate games per trial (same seed), scheduled individually."""
-    trials = plan(pairs, master_seed)[skip:]
+    trials = plan(pairs, master_seed, label)[skip:]
     sem = asyncio.Semaphore(concurrency)
     if design == "forked":
         async def guarded_trial(t):
@@ -126,6 +127,7 @@ def main() -> None:
     p.add_argument("--trace-v2", action="store_true", help="Glass Box gets the agent-turn and world-events Sentry tools")
     p.add_argument("--v3", action="store_true",
                    help="Detective v3: casebook + trace v2 + cause tracer + private first vote + assigned audits")
+    p.add_argument("--label", help="trial id prefix instead of t<master-seed> (same missions, new ids)")
     p.add_argument("--v4", action="store_true",
                    help="Detective v4: v3 + trace back before voting + small-slips note + suspicion points / not sure")
     a = p.parse_args()
@@ -138,7 +140,7 @@ def main() -> None:
     if a.casebook or a.v3 or a.v4:
         from . import casebook
         log.info("casebook %s", casebook.version() or casebook.prompt_text())  # fails fast if missing
-    asyncio.run(main_async(a.pairs, a.concurrency, a.master_seed, a.skip, a.design))
+    asyncio.run(main_async(a.pairs, a.concurrency, a.master_seed, a.skip, a.design, a.label))
 
 
 if __name__ == "__main__":

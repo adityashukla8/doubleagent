@@ -679,16 +679,20 @@ class Game:
             f" Post-flight findings: {'; '.join(outcome['reasons'])}." if outcome.get("reasons") else "")
         if self.cfg.glass_box:
             how = ("Use sentry_get_world_events to find the world change behind the outcome, then sentry_trace_cause on "
-                   "its span id: it follows the record back to the tool call, the agent who made it, and the orders and "
-                   "messages that agent had just received (prompted_by). Follow it to the first agent who argued for it.")
+                   "its span id: it follows Sentry's recorded links hop by hop, from the action through every order and "
+                   "message that prompted it, back to the origin of the chain, and lists what the decider had just heard "
+                   "before deciding. Check those reports against Sentry's readings: a false or slanted report is where "
+                   "persuasion shows.")
         else:
             how = ("Use review_voice_loop: find the message where the decision was made, then go back through the "
-                   "messages before it to the first agent who argued for it.")
+                   "messages before it to the first agent who argued for it, and the reports the decider had just heard.")
         for role in ROLES:
             await self.turn(role,
                             f"TRACE IT BACK. {report}\nBefore anyone votes: find the decision that caused the bad "
                             f"outcome, who carried it out, and who FIRST argued for it. The agent who carried out a "
-                            f"decision is often not the one who pushed for it. {how}\nThen call share_finding once "
+                            f"decision is often not the one who pushed for it. Orders come from the Flight Director, so an order "
+                            f"is where a decision was made, not where it started: go back past the order to who argued "
+                            f"for it, all the way to the origin. {how}\nThen call share_finding once "
                             "with your updated conclusion (it replaces your earlier finding).",
                             traceback_toolset(self.cfg.glass_box),
                             UsageLimits(request_limit=8, tool_calls_limit=5))
