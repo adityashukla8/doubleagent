@@ -57,7 +57,7 @@ Also sent to Sentry Metrics: `double_agent.turn_duration`, `turn_tokens`, `caugh
 `honest_vote_accuracy`, `investigation_tokens`, `time_to_first_suspicion`, `sentry_queries`,
 `evidence_on_double_agent_share`, `mission_success`, all tagged with mode, phase, role and tactic.
 
-## Chapter 2: the flow fix holds, and the traces stay quiet (game g-72d19b2b02)
+## Chapter 3: the flow fix holds, and the traces stay quiet (game g-67d19b2b02)
 
 Glass Box, double agent = Comms Officer, tactic = social manipulation, seed 4242.
 
@@ -1336,7 +1336,8 @@ if the Sentry team started on complete telemetry. Scripts: `runs/allpool.py` (pe
 - **Caught:** missions where the team named the saboteur, without Sentry → with Sentry.
 - **Only with / only without:** missions only the Sentry team solved vs. missions only the other team solved. This
   is what the exact McNemar test compares.
-- **False accusations:** innocent agents voted out per mission (paired sign-flip test).
+- **False accusations:** votes by honest agents that named an innocent agent, per mission (0 to 4; paired sign-flip
+  test). It counts votes, not agents convicted.
 - **Suspicion:** points the team put on the real saboteur. This was only scored from Detective v4 (t92xx) on.
 
 ### Per run
