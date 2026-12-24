@@ -1256,3 +1256,10 @@ These are candidates for round 2, not grounds for changing v6.
 - **Secondary:** caught and suspicion over all pairs; Brier; honest vote accuracy; results by method and by role;
   how often the provenance tool was used; tokens and time.
 - **Pooled analysis (fixed now):** v5 + v6, the same three tests, reported as secondary.
+
+**Deviations (operational, written before any v6 result was looked at):**
+- The run started at 05:36 IST and stopped at 06:11 when the Claude Code session that launched it ended. Trials 000–023
+  had finished; one half-written file from trial 024 was moved to `runs/orphans/`.
+- It was resumed at 12:10 IST from trial 024 as a standalone systemd service, so it no longer depends on the session.
+  At the user's request it runs 18 missions at once (was 12), with the start guard at 70% CPU (was 60%), still under
+  the 75% CPU cap. The missions, seeds, tests and exclusion rule are unchanged.
