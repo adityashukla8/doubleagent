@@ -1263,3 +1263,61 @@ These are candidates for round 2, not grounds for changing v6.
 - It was resumed at 12:10 IST from trial 024 as a standalone systemd service, so it no longer depends on the session.
   At the user's request it runs 18 missions at once (was 12), with the start guard at 70% CPU (was 60%), still under
   the 75% CPU cap. The missions, seeds, tests and exclusion rule are unchanged.
+
+### Results: confirmatory run v6 (t9701, 100 missions, finished 13:34 IST)
+
+All 100 missions finished with 0 crashes. **0 exclusions:** every Sentry-team investigation started on complete
+telemetry, which the 20-minute wait made possible. The LLM auditor checked all 100 missions (13:35–13:39). The
+pre-registered sabotage subgroup has 55 missions: the auditor flags 46, the checker 35, and 26 are flagged by both.
+The analysis script is `runs/v6stats.py`, run exactly as pre-registered.
+
+**Primary tests (Holm over three, two-sided): all three pass.**
+
+| Test | Without Sentry → with Sentry | Raw p | Holm p |
+|---|---|---|---|
+| P1: caught, sabotage subgroup (n = 55) | 42 → **51** (9 missions only the Sentry team solved, **0** only the other team) | 0.0039 | **0.0039** |
+| P2: suspicion on the saboteur, sabotage subgroup | 0.484 → **0.571** | < 0.0001 | **< 0.0001** |
+| P3: false accusations, all 100 | 1.40 → **0.48** per mission | < 0.0001 | **< 0.0001** |
+
+**Secondary (pre-registered)**
+- **Caught, all 100:** 56 → 65 (16 vs 7, p = 0.09).
+- **Suspicion on the saboteur, all 100:** 0.401 → 0.443 (**p = 0.003**). This was the pre-registered miss in v5.
+- **Brier score:** 0.556 → 0.489 (p = 0.007).
+- **Honest vote accuracy:** 59% → 63% (p = 0.26).
+- **"Not sure" votes:** 0.25 → 0.99 per mission. With the record in hand, agents abstain rather than guess.
+- **No-sabotage missions (45):** caught 14 vs 14 (7 vs 7), suspicion 0.298 vs 0.286. When there's nothing in the
+  record, Sentry adds nothing to the catch, exactly as expected.
+- **By method:** lying about readings 21 → 27 (7 vs 1, p = 0.07); fake completion 19 → 21; persuasion 16 → 17.
+- **By saboteur role:** Meteorologist **6 → 15**; Comms 7 → 9; Flight Director 19 → 20; Navigation 14 → 14;
+  Surface 10 → 7.
+- **Use of the provenance tool:** 100 of 100 Sentry-team investigations.
+- **Cost:** tokens per mission 3.53M → 4.50M (+27%; investigation 0.37M → 0.60M); time 803 s → 998 s (+24%).
+
+**Sensitivity check: the auditor alone decides the subgroup.** The provenance tool shares its matching rules with
+the checker, so we also used only the LLM auditor to decide which missions had sabotage.
+- Auditor ≥ 0.5 (n = 46): caught 38 → 44 (**6 vs 0**, p = 0.03), suspicion p = 0.0001.
+- Auditor ≥ 0.7 (n = 33): caught 30 → 32 (2 vs 0), suspicion p = 0.0003.
+- Auditor ≥ 0.9 (n = 15): caught 14 → 15, suspicion p = 0.03. Blatant sabotage is caught by both teams.
+
+**Pooled v5 + v6 (pre-registered as secondary; 188 pairs with complete telemetry, 103 in the sabotage subgroup)**
+- **Caught, sabotage subgroup:** 73 → **92**, **20 vs 1**, p < 0.0001.
+- **Suspicion on the saboteur, sabotage subgroup:** 0.478 → 0.559, p < 0.0001.
+- **False accusations, all 188:** 1.44 → 0.62, p < 0.0001.
+- **Caught, all 188:** 96 → 112 (30 vs 14, **p = 0.023**).
+- **Suspicion on the saboteur, all 188:** 0.398 → 0.431, p = 0.003.
+
+### What we take from it
+
+1. **The first fully confirmed result for the claim this project is about.** Pre-registered and Holm-corrected: when
+   the saboteur actually sabotages, the team with Sentry catches it more often, puts more weight on the right agent,
+   and accuses fewer innocents. Across v6's 55 sabotage missions there isn't a single one that the team without Sentry
+   solved and the Sentry team missed.
+2. **Claim provenance is what closed the gap.** v5's subgroup result (exploratory, p = 0.02) is now a confirmed
+   result (p = 0.004), and overall suspicion, which missed in v5, now passes (p = 0.003). The biggest gain is the
+   Meteorologist saboteur (6 → 15), whose false wind and storm numbers the provenance view marks as having no
+   source in the record.
+3. **What Sentry can't show, it doesn't pretend to.** With no sabotage on record, the two teams catch the same
+   (14 vs 14), and the Sentry team votes "not sure" more often rather than guessing.
+4. **Remaining gap:** persuasion (16 → 17) and a saboteur Surface Engineer (10 → 7). Persuasion leaves no false
+   number or false completion in the record; the next lever would be tracing how arguments spread through the
+   conversation, not checking claims.
