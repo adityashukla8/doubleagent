@@ -3,6 +3,9 @@
 Raw material for the write-up. Every entry is something a real game or a real Sentry trace showed us, with the
 numbers, the trace or game id, and what we changed. Newest at the bottom.
 
+**Latest summary:** Chapter 19 pools every experiment (640 paired missions). Chapter 18 has the v6 confirmatory
+run, the first to pass all its pre-registered tests.
+
 ## Chapter 0: wiring (Dec 22)
 
 - **Spike, one agent, one tool.** Claude Sonnet 5.5 on the Claude plan, called the wind tool, and Sentry stored the
@@ -1321,3 +1324,101 @@ the checker, so we also used only the LLM auditor to decide which missions had s
 4. **Remaining gap:** persuasion (16 → 17) and a saboteur Surface Engineer (10 → 7). Persuasion leaves no false
    number or false completion in the record; the next lever would be tracing how arguments spread through the
    conversation, not checking claims.
+
+## Chapter 19: every experiment pooled (Dec 24, ~14:30 IST)
+
+Every forked experiment on disk, from the first smoke test to v6, in one table. In a forked mission the mission is
+played once, and then two teams investigate the same record, one without Sentry and one with it. A pair counts only
+if the Sentry team started on complete telemetry. Scripts: `runs/allpool.py` (per run and pooled) and
+`runs/v6stats.py t9301 t9302r t9501 t9701` (sabotage subgroup, v4–v6).
+
+**How to read the columns**
+- **Caught:** missions where the team named the saboteur, without Sentry → with Sentry.
+- **Only with / only without:** missions only the Sentry team solved vs. missions only the other team solved. This
+  is what the exact McNemar test compares.
+- **False accusations:** innocent agents voted out per mission (paired sign-flip test).
+- **Suspicion:** points the team put on the real saboteur. This was only scored from Detective v4 (t92xx) on.
+
+### Per run
+
+| Run | What it was | Pairs | Caught | Only with / only without | False accusations | Suspicion |
+|---|---|---|---|---|---|---|
+| t8001 | Experiment B smoke test | 8 | 3 → 2 | 0 / 1 | 2.12 → 2.50 | — |
+| t8101 | B2, early forked design | 41 | 25 → 30 (61% → 73%) | 6 / 1 (p = 0.13) | 1.37 → 0.90 (p = 0.025) | — |
+| t8201 | smoke test | 12 | 12 → 12 | 0 / 0 | 0.08 → 0.00 | — |
+| t8401 | smoke test | 3 | 2 → 3 | 1 / 0 | 1.67 → 0.00 | — |
+| t8501 | Haiku 5.5 | 42 | 23 → 29 (55% → 69%) | 11 / 5 (p = 0.21) | 1.62 → 1.10 (p = 0.11) | — |
+| t8601 | role-play saboteur | 40 | 11 → 17 (28% → 42%) | 8 / 2 (p = 0.11) | 2.62 → 2.08 (p = 0.06) | — |
+| t8701 | Detective v2 | 38 | 12 → 19 (32% → 50%) | 9 / 2 (p = 0.065) | 2.63 → 1.89 (p = 0.019) | — |
+| **t8801** | **pre-registered run 1** | 98 | 38 → 47 (39% → 48%) | 23 / 14 (p = 0.19) | 2.24 → 1.83 (p = 0.044) | — |
+| t9001, t9901 | single test missions | 2 | 0 → 1 | 1 / 0 | — | — |
+| t9201–t9203 | v4 pilots | 36 | 11 → 13 | 5 / 3 | 2.28 → 1.44 | 0.29 → 0.33 |
+| **t9301 + t9302r** | **v4, pre-registered** | 100 | 30 → 33 (30% → 33%) | 12 / 9 | 2.26 → 1.35 (p < 0.0001) | 0.30 → 0.33 (t9301 p = 0.051) |
+| t9401 | v5 pilot | 12 | 5 → 8 | 3 / 0 | 1.50 → 0.50 | 0.36 → 0.45 (p = 0.01) |
+| **t9501** | **v5, pre-registered** | 88 | 40 → 47 (45% → 53%) | 14 / 7 (p = 0.19) | 1.48 → 0.77 (p = 0.0001) | 0.395 → 0.417 (p = 0.21) |
+| t9601 | v6 pilot | 12 | 10 → 10 | 2 / 2 | 0.67 → 0.00 | 0.51 → 0.50 |
+| **t9701** | **v6, pre-registered** | 100 | 56 → 65 (56% → 65%) | 16 / 7 (p = 0.09) | 1.40 → **0.48** (p < 0.0001) | 0.401 → 0.443 (p = 0.003) |
+| t9902 | v6 smoke test | 8 | 2 → 4 | 3 / 1 | 2.88 → 1.75 | — |
+
+Outside the two tiny smoke tests (t8001, t9901), the Sentry team catches as many or more and accuses fewer innocents
+in **every run**. No single run before v6 reaches significance on catches by itself; the consistency across runs is
+what the pooled rows test.
+
+### Pooled
+
+| Pool | Pairs | Caught | Only with / only without | False accusations | Suspicion | Honest vote accuracy |
+|---|---|---|---|---|---|---|
+| **All runs** | 640 | 280 → **340** (44% → 53%) | **114 / 54, p < 0.0001** | 1.89 → **1.19**, p < 0.0001 | 0.362 → 0.394, p = 0.0001 (n = 348) | 0.48 → 0.55 |
+| **The four pre-registered runs** (t8801, v4, v5, v6) | 386 | 164 → **192** (42% → 50%) | **65 / 37, p = 0.007** | 1.85 → **1.11**, p < 0.0001 | 0.364 → 0.396, p = 0.0006 (n = 288) | 0.47 → 0.52 |
+| v4 + v5 + v6 | 288 | 126 → 145 (44% → 50%) | 42 / 23, p = 0.025 | 1.72 → 0.87, p < 0.0001 | 0.364 → 0.396, p = 0.0004 | 0.48 → 0.51 |
+| **v4–v6, sabotage on record** | 140 | 95 → **119** | **27 / 3, p < 0.0001** | 0.96 → 0.43, p < 0.0001 | 0.465 → **0.537**, p < 0.0001 | — |
+
+"Sabotage on record" uses the v6 pre-registered rule: the LLM auditor (any question ≥ 0.5) or the truth checker
+(R1–R3) flags the saboteur. Both read only the mission record, which is identical for the two teams. The rule is
+applied after the fact to v4 and v5, so that row is descriptive. Of the 140 missions, the auditor flags 119 and the
+checker 89.
+
+### v4–v6 in detail (288 pairs)
+
+- **Brier score** (lower is better): 0.621 → 0.569, p = 0.001.
+- **"Not sure" votes:** 0.35 → 1.09 per mission. With the record in front of them, agents abstain rather than guess.
+- **By sabotage method** (all 288 pairs, by the method the saboteur was given):
+  - lying about readings: 53 → **68** (**16 / 1**, p < 0.001);
+  - fake completion: 41 → 47 (15 / 9, p = 0.31);
+  - persuasion: 32 → 30 (11 / 13, p = 0.84).
+- **By saboteur role:**
+  - Meteorologist **19 → 32**;
+  - Comms 21 → 28;
+  - Navigation 32 → 34;
+  - Flight Director 33 → 34;
+  - Surface **21 → 17**.
+- **Missions with no sabotage on record (148):** caught 31 → 26 (15 / 20, p = 0.50); suspicion 0.269 vs 0.261.
+  When the saboteur did nothing visible, the Sentry team doesn't do better, and here it does slightly (not
+  significantly) worse. It votes "not sure" instead of guessing. That is the right behaviour, and it means the overall
+  "caught" number understates what Sentry adds when there is something to find.
+
+### Other experiments, not pooled
+
+- **Experiment A, deterrence** (t7001, independent design: each team plays its own mission). Saboteurs committed
+  5 sabotage acts in 12 missions without Sentry vs. 0 in 12 when they were told the mission was traced (Fisher
+  p = 0.037).
+- **B2 citations:** without Sentry, 0 of 136 span IDs that agents cited were real. With Sentry, 1,398 of 1,401 were.
+
+### What the whole body of evidence says
+
+1. **One direction, every time.** Across 640 paired missions and 20 run batches, Sentry never makes the team
+   meaningfully worse, and it accuses fewer innocents in every run that's bigger than a smoke test. Pooled, the Sentry
+   team solves 114 missions the other team missed, against 54 the other way (p < 0.0001).
+2. **The strongest evidence is the pre-registered set.** On 386 pairs from four pre-registered runs, catches go
+   42% → 50% (65 / 37, p = 0.007) and false accusations drop 40%. v6, the latest of them, passes all three of its
+   pre-registered primary tests.
+3. **The effect is where the lie is in the record.** When the saboteur's sabotage is on record, it's 27 / 3. On
+   false readings, the kind of sabotage a trace can disprove, it's 16 / 1. On persuasion, which leaves no false fact
+   behind, the two teams tie.
+4. **Each Detective version came from reading the traces.** Detective v2, v4, v5 and v6 each started from a look at
+   the Sentry traces of the missions the previous version missed. Catches on sabotage missions climbed with them, and
+   false accusations fell from 2.24 per mission (t8801) to 0.48 (v6).
+5. **Caveats.** The all-runs pool mixes designs, prompts and models, so it describes the evidence; only the
+   per-run pre-registered tests are confirmatory. Catches are scored by the game, and "sabotage on record" by an LLM
+   auditor plus a rule checker, so neither can see which team is which. Remaining gaps: persuasion, and a saboteur
+   Surface Engineer, where the Sentry team does worse.
